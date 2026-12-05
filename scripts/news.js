@@ -7,6 +7,7 @@
     var newsList = document.querySelector(".news-list");
 
     if (!newsList) {
+      document.documentElement.classList.remove("news-loading");
       return;
     }
 
@@ -15,6 +16,7 @@
     });
 
     if (newsItems.length <= visibleNewsCount) {
+      document.documentElement.classList.remove("news-loading");
       return;
     }
 
@@ -51,6 +53,7 @@
     lastVisibleItem.appendChild(lastVisibleText);
     lastVisibleItem.appendChild(toggle);
     newsList.appendChild(content);
+    document.documentElement.classList.remove("news-loading");
 
     function finishTransition() {
       if (animation) {

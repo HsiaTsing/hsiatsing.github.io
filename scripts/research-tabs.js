@@ -13,10 +13,18 @@
   });
   var textMeasure = document.createElement("canvas").getContext("2d");
   var labelFrame = null;
+  var labelLayouts = [];
+  var labelMeasurements = Object.create(null);
+  var previousLayoutKey = null;
 
   function measureLabel(text, fontSize, fontFamily, bold) {
-    textMeasure.font = (bold === false ? "normal " : "bold ") +
+    var font = (bold === false ? "normal " : "bold ") +
       fontSize + "px " + fontFamily;
+    var key = JSON.stringify([text, font]);
+    if (labelMeasurements[key]) {
+      return labelMeasurements[key];
+    }
+    textMeasure.font = font;
     var fullWidth = textMeasure.measureText(text).width;
     var best = { lines: [text], width: fullWidth };
     var words = text.split(/\s+/);
@@ -33,7 +41,9 @@
       }
     }
 
-    return { fullWidth: fullWidth, split: best };
+    var measured = { fullWidth: fullWidth, split: best };
+    labelMeasurements[key] = measured;
+    return measured;
   }
 
   function fitTabLabels() {
@@ -43,21 +53,34 @@
 
     var fontSize = 16;
     var availableWidth = tabList.clientWidth;
+    var styles = tabs.map(function (tab) {
+      var style = window.getComputedStyle(tab);
+      return {
+        family: style.fontFamily,
+        padding: parseFloat(style.paddingLeft) + parseFloat(style.paddingRight),
+        selected: tab.getAttribute("aria-selected")
+      };
+    });
+    var layoutKey = JSON.stringify([availableWidth, styles]);
+    if (layoutKey === previousLayoutKey) {
+      return;
+    }
+    previousLayoutKey = layoutKey;
     var paddingTotal = 0;
     var textTotal = 0;
     var fullTotal = 0;
     var selectedExtra = 0;
-    var measurements = tabs.map(function (tab) {
-      var style = window.getComputedStyle(tab);
-      var padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    var measurements = tabs.map(function (tab, index) {
+      var style = styles[index];
+      var padding = style.padding;
       var text = tab.getAttribute("data-label");
-      var measured = measureLabel(text, fontSize, style.fontFamily);
-      var normalWidth = measureLabel(text, fontSize, style.fontFamily, false).fullWidth;
+      var measured = measureLabel(text, fontSize, style.family);
+      var normalWidth = measureLabel(text, fontSize, style.family, false).fullWidth;
       paddingTotal += padding;
       textTotal += measured.split.width;
       fullTotal += normalWidth + padding + 1;
       selectedExtra = Math.max(selectedExtra, measured.fullWidth - normalWidth);
-      return { text: text, family: style.fontFamily, padding: padding, measured: measured };
+      return { text: text, family: style.family, padding: padding, measured: measured };
     });
     // Leave a little breathing room before wrapping, independently of panel layout.
     var singleLineReserve = 24;
@@ -79,13 +102,21 @@
     });
     var requiredWidth = widths.reduce(function (sum, width) { return sum + width; }, 0);
     var extra = Math.max(0, (availableWidth - requiredWidth) / tabs.length);
-    tabList.style.gridTemplateColumns = widths.map(function (width) {
+    var columns = widths.map(function (width) {
       return (width + extra) + "px";
     }).join(" ");
+    if (tabList.style.gridTemplateColumns !== columns) {
+      tabList.style.gridTemplateColumns = columns;
+    }
 
     tabs.forEach(function (tab, index) {
       var item = measurements[index];
       var lines = singleLine ? [item.text] : item.measured.split.lines;
+      var layout = fontSize + ":" + lines.join("\n");
+      if (labelLayouts[index] === layout) {
+        return;
+      }
+      labelLayouts[index] = layout;
       var label = tab.querySelector(".research-tab-label");
       tab.style.fontSize = fontSize + "px";
       label.textContent = "";
@@ -205,12 +236,20 @@
     });
   });
 
-  selectTab(0, false);
   section.classList.add("research-tabs-enabled");
   tabList.hidden = false;
-  scheduleLabelLayout();
-  window.addEventListener("resize", fitTabLabels);
-  window.addEventListener("load", scheduleLabelLayout);
+  // Finish synchronously; the head script blocks the first render, not parsing.
+  selectTab(0, false);
+  document.documentElement.classList.remove("research-tabs-loading");
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () {
+      // Font metrics can change even when CSS still names the same family.
+      labelMeasurements = Object.create(null);
+      previousLayoutKey = null;
+      fitTabLabels();
+      window.dispatchEvent(new Event("researchtabchange"));
+    });
+  }
 
   // Let the first screen finish before fetching the other four research images.
   if (document.readyState === "complete") {
@@ -226,23 +265,17 @@
     });
   });
 
-  // Web fonts can arrive after the first label measurement.
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(function () {
-      fitTabLabels();
-      window.dispatchEvent(new Event("researchtabchange"));
-    });
-  }
-
   if (window.ResizeObserver) {
-    var observedWidth = null;
+    var observedWidth = tabList.getBoundingClientRect().width;
     var labelObserver = new ResizeObserver(function (entries) {
       var width = entries[0].contentRect.width;
       if (width !== observedWidth) {
         observedWidth = width;
-        fitTabLabels();
+        scheduleLabelLayout();
       }
     });
     labelObserver.observe(tabList);
+  } else {
+    window.addEventListener("resize", scheduleLabelLayout);
   }
 }());

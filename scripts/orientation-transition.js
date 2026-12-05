@@ -11,7 +11,8 @@
   var narrowLayout = window.matchMedia("screen and (max-width: 480px)");
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   var activeAnimations = [];
-  var transitionId = 0;
+  var wrapper = document.querySelector(".wrapper");
+  var groupElements = null;
   var resizeFrame = null;
   var savedGroups = null;
   var savedWrapperRect = null;
@@ -31,14 +32,6 @@
 
   // CSS handles the first responsive paint; initialize animation bookkeeping after parsing.
   setLayout();
-
-  function stopActiveAnimations() {
-    transitionId += 1;
-    activeAnimations.forEach(function (animation) {
-      animation.cancel();
-    });
-    activeAnimations = [];
-  }
 
   function localRect(element, containerRect) {
     var rect = element.getBoundingClientRect();
@@ -60,41 +53,41 @@
     };
   }
 
-  function collectGroups() {
+  // The page's structure is static; only panel visibility and rectangles change.
+  function cacheGroupElements() {
     var groups = [];
-    var wrapper = document.querySelector(".wrapper");
     var profile = document.querySelector(".profile-section");
     var research = document.querySelector(".research-section");
 
+    function addGroup(container, elements, researchPanel) {
+      if (container) {
+        groups.push({ container: container, elements: elements.filter(Boolean), researchPanel: researchPanel });
+      }
+    }
+
     if (wrapper) {
-      groups.push(captureGroup(
-        wrapper,
-        Array.prototype.slice.call(wrapper.children)
-      ));
+      addGroup(wrapper, Array.prototype.slice.call(wrapper.children));
     }
 
     if (profile) {
-      groups.push(captureGroup(profile, [
+      addGroup(profile, [
         profile.querySelector(".profile-portrait"),
         profile.querySelector(".profile-links"),
         profile.querySelector(".subwrapper")
-      ].filter(Boolean)));
+      ]);
     }
 
     if (research) {
-      groups.push(captureGroup(
-        research,
-        Array.prototype.slice.call(research.children)
-      ));
+      addGroup(research, Array.prototype.slice.call(research.children));
     }
 
     Array.prototype.forEach.call(
-      document.querySelectorAll(".research-item:not([hidden])"),
+      document.querySelectorAll(".research-item"),
       function (item) {
-        groups.push(captureGroup(item, [
+        addGroup(item, [
           item.querySelector(".research-figure"),
           item.querySelector(".research-copy")
-        ].filter(Boolean)));
+        ], true);
       }
     );
 
@@ -105,21 +98,36 @@
       );
       // Animate row offsets as the preceding papers change height, then move
       // each figure and copy relative to its own row without double-counting.
-      groups.push(captureGroup(publicationList, publications));
+      addGroup(publicationList, publications);
       publications.forEach(function (item) {
-        groups.push(captureGroup(item, [
+        addGroup(item, [
           item.querySelector(".publication-figure"),
           item.querySelector(".publication-copy")
-        ].filter(Boolean)));
+        ]);
       });
     }
 
     return groups;
   }
 
+  function collectGroups() {
+    if (!groupElements) {
+      groupElements = cacheGroupElements();
+    }
+    return groupElements.filter(function (group) {
+      return !group.researchPanel || !group.container.hidden;
+    }).map(function (group) {
+      return captureGroup(group.container, group.elements);
+    });
+  }
+
   function saveLayoutSnapshot() {
-    var wrapper = document.querySelector(".wrapper");
-    if (!wrapper || activeAnimations.length) {
+    if (reduceMotion.matches || !wrapper || !wrapper.animate) {
+      savedGroups = null;
+      savedWrapperRect = null;
+      return;
+    }
+    if (activeAnimations.length) {
       return;
     }
     savedWrapperRect = wrapper.getBoundingClientRect();
@@ -209,20 +217,15 @@
       return;
     }
 
-    stopActiveAnimations();
-
-    var wrapper = document.querySelector(".wrapper");
     if (reduceMotion.matches || !wrapper || !wrapper.animate) {
       setLayout();
       savedGroups = null;
       savedWrapperRect = null;
-      window.requestAnimationFrame(saveLayoutSnapshot);
       return;
     }
 
     var wrapperRect = savedWrapperRect || wrapper.getBoundingClientRect();
     var groups = savedGroups || collectGroups();
-    var currentTransition = transitionId;
     var duration = 420;
 
     if (!layoutIsCurrent()) {
@@ -242,9 +245,6 @@
     Promise.all(activeAnimations.map(function (animation) {
       return animation.finished.catch(function () {});
     })).then(function () {
-      if (currentTransition !== transitionId) {
-        return;
-      }
       activeAnimations = [];
       saveLayoutSnapshot();
 
@@ -284,5 +284,4 @@
   window.addEventListener("load", saveLayoutSnapshot);
   window.addEventListener("researchtabchange", saveLayoutSnapshot);
   window.addEventListener("newstoggle", saveLayoutSnapshot);
-  window.addEventListener("publicationauthorschange", saveLayoutSnapshot);
 })();

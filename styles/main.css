@@ -74,23 +74,18 @@ body {
   margin: 0px;
   font: 16px/1.5 var(--font-serif);
   color: #f0e7d5;
-  font-weight: normal;
   background: #f0f0f0;
 }
 
 h1, h2, h3 {
   color: #000000;
   margin: 0 0 10px;
-  font-family: var(--font-serif);
   font-weight: normal;
+  line-height: 1.1;
 }
 
 p {
   margin: 0 0 20px;
-}
-
-h1, h2, h3 {
-  line-height: 1.1;
 }
 
 h1 {
@@ -104,8 +99,6 @@ h2 {
 h3 {
   font-size: 20px;
   line-height: 24px;
-  font-family: var(--font-serif);
-  font-weight: normal;
   color: #2f2f2f;
 }
 
@@ -119,7 +112,6 @@ a:hover {
 }
 
 strong {
-  font-family: var(--font-serif);
   font-weight: bold;
 }
 
@@ -143,12 +135,6 @@ strong {
 
 .profile-section {
   display: flow-root;
-}
-
-.profile-section::after {
-  display: table;
-  clear: both;
-  content: "";
 }
 
 .profile-media {
@@ -180,7 +166,7 @@ strong {
   line-height: 0;
 }
 
-/* Icon alignment is baked into the PNG canvases. */
+/* Icon alignment is baked into the WebP canvases. */
 .profile-link-icon {
   display: block;
   width: 22px;
@@ -203,9 +189,9 @@ strong {
   margin-bottom: 12px;
 }
 
-/* Match visibleNewsCount in news.js; hide older entries before deferred JS runs.
-   JS moves them into a nested container, where this rule no longer applies. */
-.news-list > .news-item:nth-child(n + 10) {
+/* Match visibleNewsCount in news.js only while JS initializes the fold.
+   Without JS, or after a failed script's fallback, every entry stays accessible. */
+.news-loading .news-list > .news-item:nth-child(n + 10) {
   display: none;
 }
 
@@ -329,20 +315,34 @@ strong {
   outline-offset: 3px;
 }
 
+.research-tabs-loading .research-item,
 .research-tabs-enabled .research-item {
   padding-top: 24px;
   border-top: 0;
 }
 
+.research-tabs-loading .research-panels,
 .research-tabs-enabled .research-panels {
   display: grid;
 }
 
 /* Overlap the overview panels so switching areas keeps the fixed paper list in place. */
+.research-tabs-loading .research-panels .research-item,
 .research-tabs-enabled .research-panels .research-item {
   grid-area: 1 / 1;
   opacity: 1;
   align-self: start;
+}
+
+/* Keep the controls visible even before the enhancement script runs. */
+@media screen {
+  .research-tabs-loading .research-tabs {
+    display: grid;
+  }
+
+  .research-tabs-loading .research-section:not(.research-tabs-enabled) .research-item:not(:first-child) {
+    visibility: hidden;
+  }
 }
 
 .research-tabs-enabled .research-panels .research-item[hidden] {
@@ -380,6 +380,7 @@ strong {
     display: grid;
   }
 
+  .research-tabs-loading .research-panels,
   .research-tabs-enabled .research-panels {
     display: block;
   }
@@ -391,15 +392,16 @@ strong {
   }
 }
 
+/* Keep the overview compact above the independent publication list. */
 .research-item {
   display: grid;
   grid-template-columns: minmax(0, 150px) minmax(0, 1fr);
   column-gap: 20px;
   row-gap: 8px;
-  align-content: stretch;
+  align-content: start;
   align-items: center;
   margin: 0;
-  padding: 20px 0;
+  padding: 20px 0 12px;
   border-top: 1px solid #ddd;
 }
 
@@ -409,6 +411,7 @@ strong {
   min-width: 0;
   width: 170px;
   max-width: 170px;
+  aspect-ratio: 1;
   margin: 6px -10px 0;
 }
 
@@ -478,20 +481,12 @@ hr {
   body {
     padding: 0;
   }
-
-  .wrapper {
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-    padding: 20px;
-  }
 }
 
 /* Keep research figures beside the description until the viewport is truly narrow. */
 @media print, screen and (max-width: 560px) {
   .research-item {
     grid-template-columns: minmax(0, 1fr);
-    align-content: stretch;
     grid-template-rows: 170px auto;
     row-gap: 18px;
   }
@@ -591,6 +586,7 @@ hr {
   height: 100%;
   aspect-ratio: auto;
   object-fit: contain;
+  background: #fff;
 }
 
 .publication-copy {
@@ -599,24 +595,6 @@ hr {
   display: grid;
   grid-template-rows: 53.4px minmax(23px, auto) 20px auto;
   align-content: space-between;
-}
-.publication-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin: 0 0 7px;
-  color: #666;
-  font-size: 12px;
-}
-.publication-placeholder,
-.publication-tag {
-  padding: 1px 6px;
-  border: 1px solid #dbe5ed;
-  border-radius: 3px;
-  background: #f4f8fb;
-  color: #526b7c;
-  font-size: 11px;
 }
 .publication-copy h3 {
   margin: 0 0 7px;
@@ -644,11 +622,7 @@ hr {
 /* Give the profile owner a clear emphasis within the muted author list. */
 .publication-authors strong {
   color: #595959;
-  font-weight: 700;
-  white-space: nowrap;
 }
-/* Keep the overview compact above the independent publication list. */
-.research-item { align-content: start; padding-bottom: 12px; }
 @media screen and (max-width: 720px) {
   .publication-item { grid-template-columns: var(--publication-image-width) minmax(0, 1fr); gap: 18px; }
 }
@@ -691,10 +665,6 @@ hr {
   line-height: 19px;
 }
 .corresponding-author { font-size: 0.75em; line-height: 0; vertical-align: super; }
-
-/* Fitting and whitespace optimization are baked into the 436 x 236px image files. */
-.publication-figure img { background: #fff; }
-.publication-item[data-placeholder] h3 { color: #666; }
 
 /* The two icon sets share their existing 22px canvas and alignment. */
 .profile-link-icon-light, .profile-link-icon-dark { grid-area: 1 / 1; }
