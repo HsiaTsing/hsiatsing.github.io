@@ -134,33 +134,46 @@ strong {
 }
 
 .profile-section {
-  display: flow-root;
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 20px;
+  row-gap: 20px;
+  margin-bottom: 20px;
 }
 
 .profile-media {
-  float: left;
+  /* Align only with the biography; recruiting occupies the next row. */
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-self: stretch;
   width: 150px;
-  margin-top: 6px;
+  /* Match the visible top of the first line, below its font leading. */
+  padding-top: 6px;
+  padding-bottom: 5px;
 }
 
 .profile-portrait {
   display: block;
+  flex-shrink: 0;
   width: 150px;
   height: 150px;
 }
 
 .profile-links {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: center;
-  justify-content: center;
+  justify-items: center;
   gap: 3px;
-  margin: 12px 0 0;
+  margin: 6px 0 0;
 }
 
 .profile-links a {
   display: grid;
   place-items: center;
-  flex: 0 0 22px;
   width: 22px;
   height: 24px;
   line-height: 0;
@@ -175,9 +188,16 @@ strong {
 }
 
 .subwrapper {
-  min-height: 190px;
-  margin-left: 170px;
+  min-width: 0;
+}
+
+.subwrapper > p:last-child {
   margin-bottom: 0;
+}
+
+.profile-recruiting {
+  grid-column: 2;
+  margin: 0;
 }
 
 .recruiting {
@@ -498,25 +518,25 @@ hr {
 }
 
 @media screen and (max-width: 560px) and (orientation: portrait) {
-  .profile-section,
-  .profile-media,
-  .subwrapper {
-    box-sizing: border-box;
-    width: 100%;
+  .profile-section {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 16px;
   }
 
   .profile-media {
-    float: none;
-    margin: 10px auto 16px;
-  }
-
-  .profile-portrait {
+    grid-row: auto;
+    padding-top: 10px;
+    padding-bottom: 0;
     margin: 0 auto;
   }
 
-  .subwrapper {
-    min-height: 0;
-    margin-left: 0;
+  .profile-links {
+    margin-top: 12px;
+  }
+
+  .profile-recruiting {
+    grid-column: 1;
+    margin-top: 4px;
   }
 }
 

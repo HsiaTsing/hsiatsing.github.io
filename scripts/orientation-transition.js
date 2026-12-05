@@ -73,7 +73,8 @@
       addGroup(profile, [
         profile.querySelector(".profile-portrait"),
         profile.querySelector(".profile-links"),
-        profile.querySelector(".subwrapper")
+        profile.querySelector(".subwrapper"),
+        profile.querySelector(".profile-recruiting")
       ]);
     }
 
