@@ -29,7 +29,7 @@
       root.classList.contains("narrow-layout") === narrowLayout.matches;
   }
 
-  // Apply the initial responsive layout before the page is painted.
+  // CSS handles the first responsive paint; initialize animation bookkeeping after parsing.
   setLayout();
 
   function stopActiveAnimations() {

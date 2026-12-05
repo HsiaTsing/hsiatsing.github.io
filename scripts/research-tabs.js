@@ -108,7 +108,15 @@
     });
   }
 
+  function loadPanelImages(panel) {
+    Array.prototype.forEach.call(panel.querySelectorAll("img[data-src]"), function (image) {
+      image.src = image.getAttribute("data-src");
+      image.removeAttribute("data-src");
+    });
+  }
+
   function selectTab(index, moveFocus) {
+    loadPanelImages(panels[index]);
     tabs.forEach(function (tab, tabIndex) {
       var selected = tabIndex === index;
       tab.setAttribute("aria-selected", String(selected));
@@ -166,6 +174,11 @@
   scheduleLabelLayout();
   window.addEventListener("resize", fitTabLabels);
   window.addEventListener("load", scheduleLabelLayout);
+
+  // Printing shows every research area, including tabs the reader has not opened.
+  window.addEventListener("beforeprint", function () {
+    panels.forEach(loadPanelImages);
+  });
 
   // Web fonts can arrive after the first label measurement.
   if (document.fonts && document.fonts.ready) {

@@ -29,12 +29,12 @@
       }());
     </script>
     <link rel="preload" href="fonts/noto-serif-sc-name-bold.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="styles/main.css?v=440e5a757449">
+    <link rel="stylesheet" href="styles/main.css?v=6e490d9c477a">
     <link id="dark-theme-styles" rel="stylesheet" href="styles/dark.css?v=de45d6b11627" media="screen and (prefers-color-scheme: dark)">
     <script src="scripts/theme.js?v=92a9e14a21ac"></script>
-    <script src="scripts/orientation-transition.js?v=3d4c8c324714"></script>
-    <script src="scripts/news.js?v=577474c69a87" defer></script>
-    <script src="scripts/research-tabs.js?v=15c15d532c47" defer></script>
+    <script src="scripts/orientation-transition.js?v=e07953a469a6" defer></script>
+    <script src="scripts/news.js?v=b15be8a66c9b" defer></script>
+    <script src="scripts/research-tabs.js?v=591003594164" defer></script>
   </head>
   <body>
     <div class="wrapper">
@@ -46,7 +46,7 @@
 
 <div class="profile-section">
 
-<div class="profile-media"><img class="profile-portrait" src="./images/profile-qing-xia.webp?v=20bc20f30529" alt="Portrait of Qing Xia"/>
+<div class="profile-media"><img class="profile-portrait" src="./images/profile-qing-xia.webp?v=3fe95c463839" width="350" height="350" alt="Portrait of Qing Xia"/>
   <p class="profile-links"><a href="./documents/qing-xia-cv.pdf" aria-label="Curriculum vitae" title="Curriculum vitae"><img class="profile-link-icon profile-link-icon-light" src="./images/icons/cv.webp?v=a0cbb91bc000" width="100" height="100" alt=""/><img class="profile-link-icon profile-link-icon-dark" src="./images/icons/cv-dark.webp?v=2fa41ca9168f" width="100" height="100" alt=""/></a>
     <a href="https://scholar.google.com/citations?user=cEtRHUgAAAAJ" aria-label="Google Scholar" title="Google Scholar"><img class="profile-link-icon" src="./images/icons/google-scholar.webp?v=b3bfce41e735" width="100" height="100" alt=""/></a>
     <a href="https://dblp.org/pid/62/2726-2.html" aria-label="DBLP" title="DBLP"><img class="profile-link-icon" src="./images/icons/dblp.webp?v=c8eda32aafc6" width="100" height="100" alt=""/></a>
@@ -73,7 +73,8 @@
 
 <hr>
 <div class="news-list">
-<!-- Add new entries at the top; entries after the first 10 are folded automatically. -->
+<!-- Add new entries at the top; entries after the first 9 are folded automatically. -->
+<div class="news-item">[2026-12-02] One paper on robust 2D–3D medical image registration was accepted to <a href="https://aaai.org/conference/aaai/aaai-27/">AAAI 2027</a>.</div>
 <div class="news-item">[2026-03-30] One paper on foveated ray tracing for virtual reality rendering was published in <a href="https://ieeexplore.ieee.org/abstract/document/11458020/">IEEE TVCG</a>.</div>
 <div class="news-item">[2025-05-20] Our work, ECGFM, a foundation model for ECG analysis, was published in <a href="https://www.sciencedirect.com/science/article/pii/S1566253525004361">Information Fusion</a>.</div>
 <div class="news-item">[2025-05-13] I joined the <a href="https://scse.buaa.edu.cn/">School of Computer Science and Engineering, Beihang University</a> as an associate professor.</div>
@@ -95,7 +96,7 @@
 
 <hr>
 
-<p class="research-intro">Our research integrates artificial intelligence and virtual reality, drawing on computer vision and geometric computing to model biological systems, analyze multimodal biomedical data, and understand complex anatomical structures and surgical environments. We aim to advance biomedical discovery, quantitative diagnosis, and intelligent intervention.</p>
+<p class="research-intro">Our research integrates artificial intelligence and virtual reality, drawing on computer vision and geometric computing to develop computational methods that advance quantitative diagnosis, biomedical discovery, and intelligent intervention.</p>
 
 <div class="research-tabs" role="tablist" aria-label="Research areas" hidden>
   <button type="button" id="tab-medical-imaging" role="tab" aria-controls="panel-medical-imaging" aria-selected="true" tabindex="0">Medical Imaging</button>
@@ -119,7 +120,8 @@
 
 <article class="research-item" id="panel-geometry" role="tabpanel" aria-labelledby="tab-geometry" tabindex="0">
   <div class="research-figure research-figure-static">
-    <img src="./images/research/geometry.webp?v=e7b118c72acf" width="480" height="480" alt="The original blue-gray three-dimensional rabbit with sparse blue-gray triangular mesh lines." loading="eager">
+    <img data-src="./images/research/geometry.webp?v=e7b118c72acf" width="480" height="480" alt="The original blue-gray three-dimensional rabbit with sparse blue-gray triangular mesh lines.">
+    <noscript><img src="./images/research/geometry.webp?v=e7b118c72acf" width="480" height="480" alt="The original blue-gray three-dimensional rabbit with sparse blue-gray triangular mesh lines." loading="lazy"></noscript>
   </div>
   <div class="research-copy">
     <h3>3D Vision &amp; Geometric Computing</h3>
@@ -130,7 +132,8 @@
 
 <article class="research-item" id="panel-pathology" role="tabpanel" aria-labelledby="tab-pathology" tabindex="0">
   <div class="research-figure research-figure-static">
-    <img src="./images/research/pathology.webp?v=ea7fed2f8827" width="480" height="480" alt="Glandular tissue with epithelial folds and a magnifying glass showing cellular and nuclear morphology." loading="eager">
+    <img data-src="./images/research/pathology.webp?v=ea7fed2f8827" width="480" height="480" alt="Glandular tissue with epithelial folds and a magnifying glass showing cellular and nuclear morphology.">
+    <noscript><img src="./images/research/pathology.webp?v=ea7fed2f8827" width="480" height="480" alt="Glandular tissue with epithelial folds and a magnifying glass showing cellular and nuclear morphology." loading="lazy"></noscript>
   </div>
   <div class="research-copy">
     <h3>Computational Pathology</h3>
@@ -141,7 +144,8 @@
 
 <article class="research-item" id="panel-surgery" role="tabpanel" aria-labelledby="tab-surgery" tabindex="0">
   <div class="research-figure research-figure-static">
-    <img src="./images/research/surgery.webp?v=635c3c7c8696" width="480" height="480" alt="Lung wedge resection with an open incision between two forceps gripping tissue folds and a diagonal linear stapler." loading="eager">
+    <img data-src="./images/research/surgery.webp?v=635c3c7c8696" width="480" height="480" alt="Lung wedge resection with an open incision between two forceps gripping tissue folds and a diagonal linear stapler.">
+    <noscript><img src="./images/research/surgery.webp?v=635c3c7c8696" width="480" height="480" alt="Lung wedge resection with an open incision between two forceps gripping tissue folds and a diagonal linear stapler." loading="lazy"></noscript>
   </div>
   <div class="research-copy">
     <h3>Surgical Intelligence &amp; Intervention</h3>
@@ -152,7 +156,8 @@
 
 <article class="research-item" id="panel-virtual-organs" role="tabpanel" aria-labelledby="tab-virtual-organs" tabindex="0">
   <div class="research-figure research-figure-static">
-    <img src="./images/research/virtual-organs.webp?v=0f0393b85f6d" width="480" height="480" alt="A pastel cutaway heart with the ascending aorta clearly visible at the pulmonary artery crossing, blood-flow arrows and molecular motifs." loading="eager">
+    <img data-src="./images/research/virtual-organs.webp?v=0f0393b85f6d" width="480" height="480" alt="A pastel cutaway heart with the ascending aorta clearly visible at the pulmonary artery crossing, blood-flow arrows and molecular motifs.">
+    <noscript><img src="./images/research/virtual-organs.webp?v=0f0393b85f6d" width="480" height="480" alt="A pastel cutaway heart with the ascending aorta clearly visible at the pulmonary artery crossing, blood-flow arrows and molecular motifs." loading="lazy"></noscript>
   </div>
   <div class="research-copy">
     <h3>Virtual Organ Modeling</h3>
@@ -169,6 +174,14 @@
 <div class="selected-publications-heading"><h2 id="publications-heading"><a name="publications" class="anchor" href="#publications"><span class="octicon octicon-link"></span></a>Selected Publications</h2></div>
 <!-- Papers are ordered newest first, independently of the research tabs. Journal years follow final issues. -->
 <ol class="publication-list">
+<li class="publication-item">
+        <figure class="publication-figure"><img src="./images/publications/cpreg.webp" width="436" height="236" alt="CPReg framework with conditional pose proposal learning and distribution-guided multi-start refinement." loading="lazy"></figure>
+        <div class="publication-copy">
+          <h3>Conditional Pose Proposal Coverage for Robust 2D–3D Medical Registration</h3>
+          <p class="publication-authors">Fan Gao, Yuanbo He, Jiahao Cui, Yuting Guo, <strong>Qing Xia</strong><sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup>, Shuai Li, Aimin Hao</p>
+          <p class="publication-source"><em>Proceedings of the AAAI Conference on Artificial Intelligence (AAAI-27)</em>, 2027.</p>
+        </div>
+      </li>
 <li class="publication-item">
         <figure class="publication-figure"><a href="https://arxiv.org/abs/2611.01536" aria-label="View CUFormer: Modality-Aware CT-Ultrasound Point Cloud Registration for Orthopedic Navigation on arXiv"><img src="./images/publications/cuformer.webp?v=506a08c7f6d4" width="436" height="236" alt="CUFormer pipeline with modality-aware features, visibility-guided correspondences, and rigid registration." loading="lazy"></a></figure>
         <div class="publication-copy">
@@ -191,14 +204,6 @@
           <h3><a href="https://arxiv.org/abs/2609.32462">Can Motion-Language Models Ground Structure? STRIDE for Evaluating the Evaluators</a></h3>
           <p class="publication-authors">Lixing Tan, <strong>Qing Xia</strong><sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup>, Yuting Guo, Shuai Li, Aimin Hao</p>
           <p class="publication-source"><em>arXiv preprint</em>, arXiv:2609.32462, 2026.</p>
-        </div>
-      </li>
-<li class="publication-item">
-        <figure class="publication-figure"><a href="https://www.sciencedirect.com/science/article/pii/S1566253525004361" aria-label="View ECGFM: A Foundation Model for ECG Analysis Trained on a Multi-Center Million-ECG Dataset on the official publisher page"><img src="./images/publications/ecgfm.webp?v=8908a12c8e68" width="436" height="236" alt="ECGFM framework with ECG pre-training, task-specific fine-tuning, and transfer to different ECG leads." loading="lazy"></a></figure>
-        <div class="publication-copy">
-          <h3><a href="https://www.sciencedirect.com/science/article/pii/S1566253525004361">ECGFM: A Foundation Model for ECG Analysis Trained on a Multi-Center Million-ECG Dataset</a></h3>
-          <p class="publication-authors">Shaoting Zhang, Yishan Du, Wenji Wang, Xianying He, Fangfang Cui, Liang Zhao, Bei Wang, Zhiqiang Hu, Ziqiang Wang, <strong>Qing Xia</strong>, Tian Shen, Jie Zhao<sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></p>
-          <p class="publication-source"><em>Information Fusion</em>, 124: 103363, 2025.</p>
         </div>
       </li>
 <li class="publication-item">
@@ -254,7 +259,7 @@
 <p class="all-publications">For a complete and up-to-date publication list, please visit <a href="https://scholar.google.com/citations?hl=en&amp;user=cEtRHUgAAAAJ&amp;view_op=list_works">Google Scholar</a> or <a href="https://dblp.org/pid/62/2726-2.html">DBLP</a>.</p>
 </section>
 
-<p style="margin-top:4px;margin-bottom:0;text-align:right;font-size:13px;color:var(--muted-color, #666);">Last updated: 2026-11-15</p>
+<p style="margin-top:4px;margin-bottom:0;text-align:right;font-size:13px;color:var(--muted-color, #666);">Last updated: 2026-12-05</p>
 
     </div>
     <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme" aria-pressed="false" hidden>

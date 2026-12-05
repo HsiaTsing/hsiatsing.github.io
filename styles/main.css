@@ -205,21 +205,37 @@ strong {
 
 /* Match visibleNewsCount in news.js; hide older entries before deferred JS runs.
    JS moves them into a nested container, where this rule no longer applies. */
-.news-list > .news-item:nth-child(n + 11) {
+.news-list > .news-item:nth-child(n + 10) {
   display: none;
+}
+
+.news-item {
+  white-space: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
 }
 
 .news-item-toggle {
   position: relative;
   padding-right: 30px;
+  overflow: visible;
+}
+
+.news-item-text {
+  display: block;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
 }
 
 .news-toggle {
   position: absolute;
   right: 0;
-  bottom: 0;
+  top: 0;
   display: grid;
   place-items: center;
+  box-sizing: border-box;
   width: 24px;
   height: 24px;
   margin: 0;
@@ -414,6 +430,11 @@ strong {
   height: auto;
   object-fit: contain;
   background: transparent;
+}
+
+/* The real image is attached when its tab is selected; noscript supplies a fallback. */
+.research-figure img[data-src] {
+  display: none;
 }
 
 .research-copy {

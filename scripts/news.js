@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var visibleNewsCount = 10;
+  var visibleNewsCount = 9;
 
   function foldOlderNews() {
     var newsList = document.querySelector(".news-list");
@@ -42,7 +42,13 @@
       content.appendChild(item);
     });
 
+    var lastVisibleText = document.createElement("span");
+    lastVisibleText.className = "news-item-text";
+    while (lastVisibleItem.firstChild) {
+      lastVisibleText.appendChild(lastVisibleItem.firstChild);
+    }
     lastVisibleItem.classList.add("news-item-toggle");
+    lastVisibleItem.appendChild(lastVisibleText);
     lastVisibleItem.appendChild(toggle);
     newsList.appendChild(content);
 
