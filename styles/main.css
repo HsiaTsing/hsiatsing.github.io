@@ -652,6 +652,12 @@ hr {
   line-height: 1.5;
 }
 
+.publication-links {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
 /* Leave a clear gap between the final paper and the full-list divider. */
 .publication-item:last-child { padding-bottom: 24px; }
 .corresponding-author { font-size: 0.75em; line-height: 0; vertical-align: super; }
