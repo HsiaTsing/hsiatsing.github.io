@@ -550,28 +550,33 @@ hr {
   line-height: 1.5;
 }
 .publication-list {
+  display: grid;
+  grid-auto-rows: 1fr;
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 0 4px;
 }
 .publication-item {
   display: grid;
-  --publication-image-height: 120px;
-  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  box-sizing: border-box;
+  --publication-image-width: 228px;
+  --publication-image-height: 124px;
+  grid-template-columns: minmax(0, var(--publication-image-width)) minmax(0, 1fr);
+  grid-template-rows: minmax(var(--publication-image-height), auto);
   gap: 22px;
   align-items: start;
   padding: 20px 0;
+  border-top: 1px solid transparent;
 }
 .publication-item + .publication-item {
   border-top: 1px solid #eaeaea;
 }
-/* Images are pre-fitted offline to the 218 x 118px inner frame at 2x resolution.
-   Two title lines, two author lines and one source line occupy about 120px. */
+/* Keep consistent title and metadata spacing while allowing author names to wrap. */
 .publication-figure {
   position: relative;
   box-sizing: border-box;
   align-self: start;
-  width: 220px;
+  width: var(--publication-image-width);
   max-width: 100%;
   height: var(--publication-image-height);
   margin: 0;
@@ -585,9 +590,16 @@ hr {
   width: 100%;
   height: 100%;
   aspect-ratio: auto;
-  object-fit: fill;
+  object-fit: contain;
 }
-.publication-copy { min-width: 0; }
+
+.publication-copy {
+  min-width: 0;
+  min-height: var(--publication-image-height);
+  display: grid;
+  grid-template-rows: 53.4px minmax(23px, auto) 20px auto;
+  align-content: space-between;
+}
 .publication-meta {
   display: flex;
   flex-wrap: wrap;
@@ -607,17 +619,27 @@ hr {
   font-size: 11px;
 }
 .publication-copy h3 {
-  margin: 0 0 5px;
+  margin: 0 0 7px;
   color: #24577d;
   font-size: 16px;
   font-weight: bold;
-  line-height: 1.4;
+  line-height: 1.45;
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .publication-authors {
-  margin: 0 0 6px;
+  margin: 0 0 3px;
   color: #666;
   font-size: 14px;
+  line-height: 20px;
+  white-space: normal;
+}
+.publication-author {
+  display: inline-block;
+  white-space: nowrap;
 }
 /* Give the profile owner a clear emphasis within the muted author list. */
 .publication-authors strong {
@@ -628,11 +650,12 @@ hr {
 /* Keep the overview compact above the independent publication list. */
 .research-item { align-content: start; padding-bottom: 12px; }
 @media screen and (max-width: 720px) {
-  .publication-item { grid-template-columns: 220px minmax(0, 1fr); gap: 18px; }
+  .publication-item { grid-template-columns: var(--publication-image-width) minmax(0, 1fr); gap: 18px; }
 }
 @media screen and (max-width: 560px) {
   .publication-item {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--publication-image-height) minmax(var(--publication-image-height), auto);
     gap: 14px;
   }
 }
@@ -649,31 +672,29 @@ hr {
   margin: 0;
   color: #555;
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 20px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+  min-width: 0;
 }
-
-.publication-links {
-  margin: 4px 0 0;
-  font-size: 14px;
-  line-height: 1.5;
+.publication-source-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-
-/* Leave a clear gap between the final paper and the full-list divider. */
-.publication-item:last-child { padding-bottom: 24px; }
+.publication-keywords {
+  margin: 6px 0 0;
+  color: #707070;
+  font-size: 13px;
+  line-height: 19px;
+}
 .corresponding-author { font-size: 0.75em; line-height: 0; vertical-align: super; }
 
 /* Fitting and whitespace optimization are baked into the 436 x 236px image files. */
 .publication-figure img { background: #fff; }
 .publication-item[data-placeholder] h3 { color: #666; }
-
-.publication-author-list[title] { cursor: help; }
-
-/* The long NC title uses three lines; its authors occupy just one line. */
-.publication-item-compact-authors .publication-authors {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 /* The two icon sets share their existing 22px canvas and alignment. */
 .profile-link-icon-light, .profile-link-icon-dark { grid-area: 1 / 1; }

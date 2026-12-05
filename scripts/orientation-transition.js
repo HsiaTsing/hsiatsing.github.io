@@ -284,4 +284,5 @@
   window.addEventListener("load", saveLayoutSnapshot);
   window.addEventListener("researchtabchange", saveLayoutSnapshot);
   window.addEventListener("newstoggle", saveLayoutSnapshot);
+  window.addEventListener("publicationauthorschange", saveLayoutSnapshot);
 })();

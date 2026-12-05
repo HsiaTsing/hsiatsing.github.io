@@ -14,7 +14,7 @@
   a:hover, .publication-copy h3 a:hover { color: #c4e2fa; }
   .recruiting { color: #ffaaa5; }
   .research-copy .research-topics, .all-publications,
-  .publication-authors, .publication-source, .publication-meta {
+  .publication-authors, .publication-source, .publication-meta, .publication-keywords {
     color: var(--muted-color);
   }
 
