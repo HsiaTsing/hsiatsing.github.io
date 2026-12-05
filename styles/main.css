@@ -209,30 +209,19 @@ strong {
   display: none;
 }
 
-.news-item {
-  white-space: nowrap;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-}
-
 .news-item-toggle {
   position: relative;
   padding-right: 30px;
-  overflow: visible;
 }
 
 .news-item-text {
   display: block;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
 }
 
 .news-toggle {
   position: absolute;
   right: 0;
-  top: 0;
+  bottom: 0;
   display: grid;
   place-items: center;
   box-sizing: border-box;
