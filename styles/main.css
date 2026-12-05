@@ -432,7 +432,7 @@ strong {
   background: transparent;
 }
 
-/* The real image is attached when its tab is selected; noscript supplies a fallback. */
+/* The tabs script attaches deferred images; noscript supplies a fallback. */
 .research-figure img[data-src] {
   display: none;
 }

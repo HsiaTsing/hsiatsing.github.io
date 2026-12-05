@@ -108,15 +108,45 @@
     });
   }
 
-  function loadPanelImages(panel) {
-    Array.prototype.forEach.call(panel.querySelectorAll("img[data-src]"), function (image) {
-      image.src = image.getAttribute("data-src");
+  function loadPanelImages(panel, priority) {
+    Array.prototype.forEach.call(panel.querySelectorAll(".research-figure img"), function (image) {
+      if (priority) {
+        image.fetchPriority = priority;
+      }
+      var source = image.getAttribute("data-src");
+      if (!source) {
+        return;
+      }
+      image.decoding = "async";
+      image.src = source;
       image.removeAttribute("data-src");
+      // Decode hidden images too, so the next tab can paint immediately.
+      if (typeof image.decode === "function") {
+        image.decode().catch(function () {
+          // Keep tab switching available if an image cannot be decoded.
+        });
+      }
     });
   }
 
+  function warmRemainingImages() {
+    panels.forEach(function (panel) {
+      if (panel.querySelector("img[data-src]")) {
+        loadPanelImages(panel, "low");
+      }
+    });
+  }
+
+  function scheduleImageWarmup() {
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(warmRemainingImages, { timeout: 1200 });
+    } else {
+      window.setTimeout(warmRemainingImages, 200);
+    }
+  }
+
   function selectTab(index, moveFocus) {
-    loadPanelImages(panels[index]);
+    loadPanelImages(panels[index], "high");
     tabs.forEach(function (tab, tabIndex) {
       var selected = tabIndex === index;
       tab.setAttribute("aria-selected", String(selected));
@@ -145,6 +175,13 @@
     tab.setAttribute("aria-label", tab.getAttribute("title") || label.textContent);
     tab.textContent = "";
     tab.appendChild(label);
+
+    function warmTargetImage() {
+      loadPanelImages(panels[index], "high");
+    }
+    tab.addEventListener("pointerenter", warmTargetImage);
+    tab.addEventListener("focus", warmTargetImage);
+    tab.addEventListener("pointerdown", warmTargetImage);
 
     tab.addEventListener("click", function () {
       selectTab(index, true);
@@ -175,9 +212,18 @@
   window.addEventListener("resize", fitTabLabels);
   window.addEventListener("load", scheduleLabelLayout);
 
+  // Let the first screen finish before fetching the other four research images.
+  if (document.readyState === "complete") {
+    scheduleImageWarmup();
+  } else {
+    window.addEventListener("load", scheduleImageWarmup, { once: true });
+  }
+
   // Printing shows every research area, including tabs the reader has not opened.
   window.addEventListener("beforeprint", function () {
-    panels.forEach(loadPanelImages);
+    panels.forEach(function (panel) {
+      loadPanelImages(panel, "high");
+    });
   });
 
   // Web fonts can arrive after the first label measurement.
