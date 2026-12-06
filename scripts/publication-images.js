@@ -1,20 +1,21 @@
-/* Profile first; spare icons, research and papers warm in document order. */
+/* Research first, then papers; profile icons load natively on first paint. */
 (function () {
   "use strict";
 
-  var dark = document.documentElement.getAttribute("data-theme") === "dark";
   var records = Array.prototype.map.call(
-    document.querySelectorAll(".profile-icon-spare, .research-figure img, .publication-figure img[src]"),
+    document.querySelectorAll(".research-figure img, .publication-figure img[src]"),
     function (image) {
-      return { image: image, figure: image.closest(".profile-links, .research-figure, .publication-figure"),
-        panel: image.closest(".research-item"), icon: image.classList.contains("profile-icon-spare"),
-        source: image.getAttribute(dark ? "data-light-src" : "data-dark-src") ||
-          image.getAttribute("data-src") || image.getAttribute("src"),
+      return { image: image, figure: image.closest(".research-figure, .publication-figure"),
+        panel: image.closest(".research-item"),
+        source: image.getAttribute("data-src") || image.getAttribute("src"),
         native: image.hasAttribute("src"), state: "pending", attempts: 0, urgent: false };
     }
   );
-  var content = records.filter(function (record) { return !record.icon; });
-  // Research tabs are interactive; warm them before decorative spares and papers.
+  var content = records;
+  // The first research figure is the lead image; it always warms first and
+  // keeps high priority even when it sits below the fold.
+  var lead = records.find(function (record) { return record.panel; });
+  if (lead) { lead.lead = true; }
   var queue = records.filter(function (record) { return record.panel; })
     .concat(records.filter(function (record) { return !record.panel; }));
   var connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
@@ -71,9 +72,9 @@
     image.classList.remove("is-error");
     record.figure.classList.remove("image-error");
     image.removeAttribute("data-src");
-    // Keep visible native images at the browser's default priority; only
-    // background copies are explicitly demoted.
-    if (record.urgent) { image.fetchPriority = "high"; }
+    // The lead research figure stays high even below the fold; other
+    // background copies are demoted, visible native images keep the default.
+    if (record.urgent || record.lead) { image.fetchPriority = "high"; }
     else if (!record.native || !visible(record)) { image.fetchPriority = "low"; }
     if (!record.native) { image.decoding = "async"; }
 
@@ -81,7 +82,7 @@
       record.state = success ? "loaded" : "error";
       active -= 1;
       image.classList.toggle("is-error", !success);
-      if (!record.icon) { record.figure.classList.toggle("image-error", !success); }
+      record.figure.classList.toggle("image-error", !success);
       if (!success && record.urgent && record.attempts < 2) {
         window.setTimeout(function () { start(record, true); }, 1000);
       }

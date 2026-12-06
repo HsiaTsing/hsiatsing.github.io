@@ -24,19 +24,9 @@
     return chosenTheme || (systemTheme.matches ? "dark" : "light");
   }
 
-  // Also called directly after the icon row is parsed, before deferred scripts.
-  window.syncProfileIcons = function () {
-    var dark = selectedTheme() === "dark";
-    var media = chosenTheme ? (dark ? "all" : "not all") : "(prefers-color-scheme: dark)";
-    Array.prototype.forEach.call(document.querySelectorAll(".profile-links picture source"), function (source) {
-      if (source.media !== media) { source.media = media; }
-    });
-  };
-
   function commitTheme(theme) {
     var dark = theme === "dark";
     root.setAttribute("data-theme", theme);
-    window.syncProfileIcons();
     darkStyles.media = dark ? "screen" : "not all";
     if (themeColor) {
       themeColor.setAttribute("content", dark ? "#12171d" : "#f0f0f0");

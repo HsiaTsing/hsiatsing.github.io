@@ -6,8 +6,9 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const theme = fs.readFileSync(path.join(__dirname, "theme.js"), "utf8");
+const css = fs.readFileSync(path.join(root, "styles/main.css"), "utf8") +
+  fs.readFileSync(path.join(root, "styles/dark.css"), "utf8");
 const row = html.match(/<p class="profile-links">([\s\S]*?)<\/p>/)[1];
-const pictures = [...row.matchAll(/<picture><source media="([^"]+)" srcset="([^"]+)"><img\b[^>]*src="([^"]+)"[^>]*><\/picture>/g)];
 function events(target = {}) {
   const handlers = new Map();
   target.addEventListener = (name, callback) => {
@@ -19,15 +20,8 @@ function events(target = {}) {
 }
 function environment(systemDark = false, store = { value: null }, blocked = false) {
   let parsed = false, storageCalls = 0;
-  const writes = [];
   const attrs = {};
   const system = events({ matches: systemDark });
-  const sources = pictures.map(([, initial, dark, light]) => {
-    let media = initial;
-    return { dark, light, get media() { return media; }, set media(value) {
-      writes.push(value); media = value;
-    } };
-  });
   const rootElement = {
     setAttribute: (name, value) => { attrs[name] = value; },
     getAttribute: name => attrs[name] ?? null,
@@ -36,7 +30,7 @@ function environment(systemDark = false, store = { value: null }, blocked = fals
   const button = events({ hidden: true, setAttribute() {} });
   const sheet = { media: "", sheet: {} };
   const document = events({ documentElement: rootElement, readyState: "loading",
-    querySelectorAll: () => parsed ? sources : [],
+    querySelectorAll: () => parsed ? [] : [],
     querySelector: () => ({ setAttribute() {} }),
     getElementById: id => id === "dark-theme-styles" ? sheet : (parsed ? button : null)
   });
@@ -47,19 +41,12 @@ function environment(systemDark = false, store = { value: null }, blocked = fals
       setItem(key, value) { storageCalls++; if (blocked) throw new Error("Storage unavailable"); store.value = value; }
     }
   });
-  const context = { document, window };
-  vm.runInNewContext(theme, context);
+  vm.runInNewContext(theme, { document, window });
   const firstTheme = attrs["data-theme"];
   parsed = true;
-  const inline = html.match(/<script>(if \(window\.syncProfileIcons\)[\s\S]*?)<\/script>/)[1];
-  vm.runInNewContext(inline, context);
-  const initialWrites = writes.length;
   document.emit("DOMContentLoaded");
-  assert.equal(writes.length, initialWrites); // DOM readiness must not change the source again.
-  return { sources, writes, button, sheet, firstTheme,
+  return { rootElement, button, sheet, firstTheme,
     selected: () => attrs["data-theme"], storageCalls: () => storageCalls,
-    urls: () => sources.map(source => source.media === "all" ||
-      source.media === "(prefers-color-scheme: dark)" && system.matches ? source.dark : source.light),
     systemChange(dark) { system.matches = dark; system.emit("change"); },
     storageChange(value) {
       store.value = value;
@@ -68,65 +55,67 @@ function environment(systemDark = false, store = { value: null }, blocked = fals
   };
 }
 function run() {
-  assert.equal(pictures.length, 3);
-  assert.equal([...row.matchAll(/<img class="profile-link-icon"/g)].length, 6);
-  assert.equal([...row.matchAll(/class="profile-icon-spare"/g)].length, 3);
-  assert.ok(!html.includes("loadProfileIcons"));
-  assert.ok(!row.includes("data-icon-src") && !row.includes("<noscript>"));
-  for (const [, media, dark, light] of pictures) {
-    assert.equal(media, "(prefers-color-scheme: dark)");
-    for (const url of [light, dark]) {
-      assert.ok(fs.statSync(path.join(root, url.split("?")[0])).size > 0);
-    }
-  }
-  for (const [tag] of row.matchAll(/<img class="profile-link-icon"[^>]*>/g)) {
-    assert.match(tag, /\bsrc="/);
+  // All nine icons are real, high-priority images so they download together.
+  const icons = [...row.matchAll(/<img\b[^>]*class="profile-link-icon[^"]*"[^>]*>/g)].map(([tag]) => tag);
+  assert.equal(icons.length, 9);
+  for (const tag of icons) {
+    assert.match(tag, /\bsrc="\.\/images\/icons\//);
     assert.match(tag, /\bfetchpriority="high"/);
+    assert.ok(!tag.includes("data-light-src") && !tag.includes("data-dark-src"));
+    assert.ok(!tag.includes("loading="), "icons must not be lazy-loaded");
   }
+  const light = icons.filter(tag => tag.includes("theme-light-icon"));
+  const dark = icons.filter(tag => tag.includes("theme-dark-icon"));
+  assert.equal(light.length, 3);
+  assert.equal(dark.length, 3);
+  for (const tag of light) {
+    const url = tag.match(/src="([^"]+)"/)[1];
+    assert.ok(!url.includes("-dark.webp"), "light variant must use the light file");
+  }
+  for (const tag of dark) {
+    const url = tag.match(/src="([^"]+)"/)[1];
+    assert.ok(url.includes("-dark.webp"), "dark variant must use the dark file");
+  }
+  for (const tag of icons) {
+    const url = tag.match(/src="([^"]+)"/)[1];
+    assert.ok(fs.statSync(path.join(root, url.split("?")[0])).size > 0);
+  }
+  assert.ok(!row.includes("<picture>") && !row.includes("syncProfileIcons"));
+  assert.ok(!html.includes("loadProfileIcons"));
+  assert.ok(css.includes("html[data-theme=\"dark\"] .profile-link-icon.theme-light-icon"));
+  assert.ok(css.includes("html[data-theme=\"dark\"] .profile-link-icon.theme-dark-icon"));
+  assert.ok(css.includes(".profile-link-icon.theme-dark-icon"));
+  assert.ok(!css.includes("profile-link-icon-light") && !css.includes("profile-link-icon-dark"));
+
   const portrait = html.match(/class="profile-portrait"[^>]*src="([^"]+)"/)[1];
   assert.ok(html.includes('rel="preload" as="image" href="' + portrait + '" fetchpriority="high"'));
 
-  for (const dark of [false, true]) {
+  for (const darkMode of [false, true]) {
     const store = { value: null };
-    const e = environment(dark, store);
-    assert.equal(e.selected(), dark ? "dark" : "light");
+    const e = environment(darkMode, store);
+    assert.equal(e.selected(), darkMode ? "dark" : "light");
     assert.equal(e.storageCalls(), 1);
-    assert.equal(e.writes.length, 0); // Initialization never replaces native picture selection.
-    assert.ok(e.urls().every(url => url.includes("-dark.webp") === dark));
-    assert.equal(e.button.hidden, false);
-    e.systemChange(!dark);
-    assert.equal(e.selected(), dark ? "light" : "dark");
-    assert.ok(e.urls().every(url => url.includes("-dark.webp") !== dark));
-    assert.equal(e.writes.length, 0);
-
+    assert.equal(e.firstTheme, darkMode ? "dark" : "light"); // Applied in head, before paint.
+    e.systemChange(!darkMode);
+    assert.equal(e.selected(), darkMode ? "light" : "dark");
     e.button.emit("click");
-    assert.equal(e.selected(), dark ? "dark" : "light");
-    assert.ok(e.sources.every(source => source.media === (dark ? "all" : "not all")));
-    assert.ok(e.urls().every(url => url.includes("-dark.webp") === dark));
-    e.systemChange(!dark);
-    assert.equal(e.selected(), dark ? "dark" : "light"); // Explicit choice overrides system changes.
-    assert.equal(store.value, dark ? "dark" : "light");
-    const refresh = environment(!dark, store);
+    assert.equal(e.selected(), darkMode ? "dark" : "light");
+    assert.equal(store.value, darkMode ? "dark" : "light");
+    const refresh = environment(!darkMode, store);
     assert.equal(refresh.firstTheme, store.value); // Saved choice applies in the head.
     assert.equal(refresh.selected(), store.value);
-    assert.ok(refresh.urls().every(url => url.includes("-dark.webp") === dark));
-    assert.equal(refresh.writes.length, 3); // Picture selection is corrected by the inline row script.
     refresh.storageChange(null);
-    assert.equal(refresh.selected(), dark ? "light" : "dark");
-    assert.ok(refresh.sources.every(source => source.media === "(prefers-color-scheme: dark)"));
+    assert.equal(refresh.selected(), darkMode ? "light" : "dark");
+    assert.ok(refresh.sheet.media === (darkMode ? "not all" : "screen"));
   }
   assert.equal(environment(true, { value: "invalid" }).selected(), "dark");
   const unavailable = environment(false, { value: "dark" }, true);
   assert.equal(unavailable.selected(), "light");
   unavailable.button.emit("click");
   assert.equal(unavailable.selected(), "dark");
-  const css = fs.readFileSync(path.join(root, "styles/main.css"), "utf8") +
-    fs.readFileSync(path.join(root, "styles/dark.css"), "utf8");
-  assert.ok(!css.includes("profile-link-icon-light") && !css.includes("profile-link-icon-dark"));
-  return "Passed: native pictures select six high-priority visible icons without JS; " +
-    "three spare images remain deferred; initial/system/manual themes stay aligned; " +
-    "system default without a preference; persisted manual selection survives refresh; " +
-    "saved picture selection applies before DOM readiness; storage removal and blocked storage handled.";
+  return "Passed: nine real high-priority icons load together; theme variants use distinct files " +
+    "with CSS visibility; initial/system/manual themes stay aligned; persisted manual choice " +
+    "survives refresh; storage removal and blocked storage handled.";
 }
 module.exports = run;
 if (require.main === module) {

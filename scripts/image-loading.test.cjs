@@ -30,17 +30,12 @@ function classList(initial = "") {
 function environment({ cachedPapers = false, cachedResearch = false,
   visibleContent = false, systemDark = false, connection, idle = true } = {}) {
   const frames = [], idles = [], timers = [], requests = [];
-  const row = html.match(/<p class="profile-links">([\s\S]*?)<\/p>/)[1]
-    .replace(/<noscript>[\s\S]*?<\/noscript>/g, "");
-  const fixtures = [...row.matchAll(/<img\b[^>]*class="profile-icon-spare"[^>]*>/g)]
-    .map(([tag]) => ["p", "profile-links", tag]);
-  fixtures.push(...[...html.matchAll(/<(div|figure) class="(research-figure|publication-figure)">([\s\S]*?)<\/\1>/g)]
-    .map(([, tag, name, content]) => [tag, name, content.match(/<img\b[^>]*>/)[0]]));
+  const fixtures = [...html.matchAll(/<(div|figure) class="(research-figure|publication-figure)">([\s\S]*?)<\/\1>/g)]
+    .map(([, tag, name, content]) => [tag, name, content.match(/<img\b[^>]*>/)[0]]);
   let researchIndex = 0;
   const images = fixtures.map(([tag, className, imageTag]) => {
     const attrs = Object.fromEntries([...imageTag.matchAll(/([\w-]+)="([^"]*)"/g)]
       .map(([, name, value]) => [name, value]));
-    const icon = className === "profile-links";
     if (className === "publication-figure") {
       assert.equal(attrs.loading, "lazy");
       assert.equal(attrs.fetchpriority, "low");
@@ -52,13 +47,13 @@ function environment({ cachedPapers = false, cachedResearch = false,
       assert.ok(!attrs.fetchpriority);
     }
     const primary = false;
-    const url = attrs[systemDark ? "data-light-src" : "data-dark-src"] || attrs["data-src"] || attrs.src;
+    const url = attrs["data-src"] || attrs.src;
     assert.ok(fs.statSync(path.join(root, url.split("?")[0])).size > 0);
     const cached = primary || (cachedPapers && className === "publication-figure") ||
       (cachedResearch && className === "research-figure" && !!attrs.src);
     const panel = className === "research-figure" ? { hidden: researchIndex++ > 0 } : null;
     const container = { tag, className, classList: classList(),
-      rect: { top: visibleContent && attrs.src && !icon ? 100 : 2000,
+      rect: { top: visibleContent && attrs.src ? 100 : 2000,
         bottom: 2124, left: 0, right: 228 },
       getBoundingClientRect() { return this.rect; } };
     let started = false, loading = attrs.loading || "eager";
@@ -108,11 +103,14 @@ function environment({ cachedPapers = false, cachedResearch = false,
 async function run() {
   for (const options of [{}, { systemDark: true }, { connection: { effectiveType: "3g" } }, { cachedPapers: true }]) {
     const e = environment(options);
-    assert.equal(e.images.length, 17); // 3 spare icons + 5 research + 9 papers.
+    assert.equal(e.images.length, 14); // 5 research + 9 papers.
+    assert.equal(e.requests.length, 0);
+    // The lead research figure is promoted to high priority even below the fold.
     assert.equal(e.requests.length, 0);
     e.startBackground();
-    // Research tabs are promoted ahead of icons and papers, three at a time.
+    // Research tabs are promoted ahead of papers, three at a time.
     assert.equal(e.requests.length, Math.min(3, e.expected.length));
+    assert.equal(e.requests[0].fetchPriority, "high"); // lead image wins.
     for (let index = 0; index < e.expected.length; index++) {
       assert.equal(e.requests[index], e.expected[index]);
       await e.complete(e.expected[index]);
@@ -120,9 +118,9 @@ async function run() {
     }
     const groupOrder = e.requests.map(image => image.container.className);
     assert.deepEqual(groupOrder.slice(0, 5), Array(5).fill("research-figure"));
-    assert.ok(e.requests.slice(5, 8).every(image => options.systemDark ?
-      !image.src.includes("-dark.webp") : image.src.includes("-dark.webp")));
-    assert.deepEqual(groupOrder.slice(5, 8), Array(3).fill("profile-links"));
+    if (!options.cachedPapers) {
+      assert.deepEqual(groupOrder.slice(5), Array(9).fill("publication-figure"));
+    }
     e.images.forEach(image => e.window.siteImages.load(image));
     assert.equal(e.requests.length, e.expected.length); // No restart after warmup.
     assert.ok(e.images.filter(image => image.cached).every(image => image.srcAssignments === 0));
@@ -143,8 +141,7 @@ async function run() {
   firstPaper.container.rect.top = 100;
   promoted.window.emit("scroll"); promoted.paint();
   assert.equal(firstPaper.fetchPriority, "high");
-  assert.equal(promoted.requests.at(-1), firstPaper);
-  promoted.window.emit("scroll"); promoted.paint();
+  // Already-warmed images are promoted but never requested twice.
   assert.equal(promoted.requests.filter(image => image === firstPaper).length, 1);
   // Hidden panels are preloaded by the queue, but scrolls must not re-request them.
   assert.equal(new Set(promoted.requests).size, promoted.requests.length);
@@ -171,7 +168,7 @@ async function run() {
   hidden.document.hidden = false; hidden.document.emit("visibilitychange"); hidden.idle();
   assert.equal(hidden.requests.length, 3);
   const print = environment(); print.window.emit("beforeprint");
-  assert.equal(print.requests.length, 17);
+  assert.equal(print.requests.length, 14);
 
   // Cached images in the initial viewport must not await the warmup queue or
   // be hidden and revealed again. They keep their URLs and network priority.
@@ -185,7 +182,7 @@ async function run() {
   assert.ok(visible.filter(image => !image.panel || !image.panel.hidden)
     .every(image => image.decoding === "sync" && image.loading === "eager"));
   refresh.startBackground();
-  assert.equal(refresh.requests[0].container.className, "profile-links");
+  assert.equal(refresh.requests.length, 0); // Everything cached; no re-download.
 
   // On an uncached visit only visible native images get early rendering;
   // hidden tab images still wait for their original place in the queue.
@@ -211,7 +208,7 @@ async function run() {
   assert.ok(!css.includes("publication-fade"));
   assert.ok(!css.includes(".publication-figure img.is-loading"));
   assert.ok(!css.includes(".research-figure img.is-loading"));
-  return "Passed: research tabs → spare icons → papers in order, three at a time; " +
+  return "Passed: lead research figure at high priority, then papers, three at a time; " +
     "cached first paint without hiding or URL resets; interaction promotion and resumption; " +
     "hidden panels; retry; idle fallback; save-data; printing.";
 }

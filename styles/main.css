@@ -179,12 +179,25 @@ strong {
   line-height: 0;
 }
 
-/* Icon alignment is baked into the WebP canvases. */
+/* Icon alignment is baked into the WebP canvases. Every theme variant is
+   loaded up front; only visibility changes when the theme switches. */
 .profile-link-icon {
   display: block;
   width: 22px;
   height: 22px;
   overflow: hidden;
+}
+
+.profile-link-icon.theme-dark-icon {
+  display: none;
+}
+
+html[data-theme="dark"] .profile-link-icon.theme-light-icon {
+  display: none;
+}
+
+html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
+  display: block;
 }
 
 .profile-link-icon.is-error {
