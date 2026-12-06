@@ -2,16 +2,16 @@
 (function () {
   "use strict";
 
+  // All figures carry a real src; the queue only promotes priority and warms
+  // below-the-fold copies. Kept URL lets a failed load be retried.
   var records = Array.prototype.map.call(
     document.querySelectorAll(".research-figure img, .publication-figure img[src]"),
     function (image) {
       return { image: image, figure: image.closest(".research-figure, .publication-figure"),
-        panel: image.closest(".research-item"),
-        source: image.getAttribute("data-src") || image.getAttribute("src"),
-        native: image.hasAttribute("src"), state: "pending", attempts: 0, urgent: false };
+        panel: image.closest(".research-item"), source: image.getAttribute("src"),
+        state: "pending", attempts: 0, urgent: false };
     }
   );
-  var content = records;
   // The first research figure is the lead image; it always warms first and
   // keeps high priority even when it sits below the fold.
   var lead = records.find(function (record) { return record.panel; });
@@ -59,9 +59,9 @@
       record.urgent = true;
       image.fetchPriority = "high";
     }
-    if (record.native) { image.decoding = visible(record) ? "sync" : "auto"; }
-    // Cached native images keep their URL and can paint without a reveal step.
-    if (record.native && image.complete && image.naturalWidth > 0) {
+    image.decoding = visible(record) ? "sync" : "auto";
+    // Cached images keep their URL and can paint without a reveal step.
+    if (image.complete && image.naturalWidth > 0) {
       if (record.state !== "loading") { record.state = "loaded"; }
       return;
     }
@@ -71,12 +71,10 @@
     active += 1;
     image.classList.remove("is-error");
     record.figure.classList.remove("image-error");
-    image.removeAttribute("data-src");
-    // The lead research figure stays high even below the fold; other
-    // background copies are demoted, visible native images keep the default.
+    // The lead figure stays high even below the fold; other background copies
+    // are demoted, visible images keep the browser's default priority.
     if (record.urgent || record.lead) { image.fetchPriority = "high"; }
-    else if (!record.native || !visible(record)) { image.fetchPriority = "low"; }
-    if (!record.native) { image.decoding = "async"; }
+    else if (!visible(record)) { image.fetchPriority = "low"; }
 
     function finish(success) {
       record.state = success ? "loaded" : "error";
@@ -90,10 +88,6 @@
     }
     function loaded() {
       image.removeEventListener("error", failed);
-      // Predecode for instant tab switches, but do not hold up the next request.
-      if (!record.native && typeof image.decode === "function") {
-        image.decode().catch(function () {});
-      }
       finish(true);
     }
     function failed() {
@@ -102,9 +96,9 @@
     }
     image.addEventListener("load", loaded, { once: true });
     image.addEventListener("error", failed, { once: true });
-    // Attach listeners before promoting lazy loading; reset native src only on failure.
-    if (record.native) { image.loading = "eager"; }
-    if (!record.native || record.attempts > 1 || image.complete && !image.naturalWidth) {
+    // Attach listeners before promoting lazy loading; reset native src only on retry.
+    image.loading = "eager";
+    if (record.attempts > 1 || image.complete && !image.naturalWidth) {
       image.src = record.source;
     }
   }
@@ -120,8 +114,8 @@
   };
 
   // Visible native images participate in first paint without raising network priority.
-  content.forEach(function (record) {
-    if (record.native && visible(record)) {
+  records.forEach(function (record) {
+    if (visible(record)) {
       record.image.decoding = "sync";
       record.image.loading = "eager";
     }
@@ -131,7 +125,7 @@
     if (scrollFrame !== null) { return; }
     scrollFrame = window.requestAnimationFrame(function () {
       scrollFrame = null;
-      content.forEach(function (record) {
+      records.forEach(function (record) {
         if (visible(record)) { start(record, true); }
       });
     });

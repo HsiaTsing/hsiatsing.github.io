@@ -513,7 +513,6 @@ hr {
   border: 0;
   outline: none;
   height: 2px;
-  color: #e0e0e0;
   /* Same 2px bevel the old images/divider.gif tile produced, drawn in CSS. */
   background: linear-gradient(#434343, #242424 50%, #434343);
   margin: 0 0 20px;
@@ -536,7 +535,6 @@ hr {
   .research-figure {
     margin: 0;
   }
-
 }
 
 @media screen and (max-width: 560px) and (orientation: portrait) {
@@ -561,9 +559,7 @@ hr {
   .all-publications {
     text-align: left;
   }
-
 }
-
 
 /* One shared publication list, outside the research tab panels. */
 .selected-publications {
@@ -707,7 +703,6 @@ hr {
 }
 .corresponding-author { font-size: 0.75em; line-height: 0; vertical-align: super; }
 
-.profile-links picture { display: block; }
 .theme-toggle-sun { opacity: 0; }
 
 .theme-toggle {

@@ -140,24 +140,9 @@
   }
 
   function loadPanelImages(panel, urgent) {
+    if (!window.siteImages) { return; }
     Array.prototype.forEach.call(panel.querySelectorAll(".research-figure img"), function (image) {
-      if (window.siteImages && window.siteImages.load(image, urgent)) {
-        return;
-      }
-      if (urgent) { image.fetchPriority = "high"; }
-      var source = image.getAttribute("data-src");
-      if (!source) {
-        return;
-      }
-      image.decoding = "async";
-      image.src = source;
-      image.removeAttribute("data-src");
-      // Decode hidden images too, so the next tab can paint immediately.
-      if (typeof image.decode === "function") {
-        image.decode().catch(function () {
-          // Keep tab switching available if an image cannot be decoded.
-        });
-      }
+      window.siteImages.load(image, urgent);
     });
   }
 
@@ -231,14 +216,6 @@
       window.dispatchEvent(new Event("researchtabchange"));
     });
   }
-
-  // Printing shows every research area, including tabs the reader has not opened.
-  window.addEventListener("beforeprint", function () {
-    if (window.siteImages) { return; }
-    panels.forEach(function (panel) {
-      loadPanelImages(panel, true);
-    });
-  });
 
   if (window.ResizeObserver) {
     var observedWidth = tabList.getBoundingClientRect().width;
