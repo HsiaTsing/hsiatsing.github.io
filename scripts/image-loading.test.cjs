@@ -28,11 +28,11 @@ function classList(initial = "") {
     toggle: (value, on) => on ? values.add(value) : values.delete(value) };
 }
 function environment({ cachedPapers = false, cachedResearch = false,
-  visibleContent = false, connection, idle = true } = {}) {
+  visibleContent = false, systemDark = false, connection, idle = true } = {}) {
   const frames = [], idles = [], timers = [], requests = [];
   const row = html.match(/<p class="profile-links">([\s\S]*?)<\/p>/)[1]
     .replace(/<noscript>[\s\S]*?<\/noscript>/g, "");
-  const fixtures = [...row.matchAll(/<img\b[^>]*data-icon-src[^>]*>/g)]
+  const fixtures = [...row.matchAll(/<img\b[^>]*class="profile-icon-spare"[^>]*>/g)]
     .map(([tag]) => ["p", "profile-links", tag]);
   fixtures.push(...[...html.matchAll(/<(div|figure) class="(research-figure|publication-figure)">([\s\S]*?)<\/\1>/g)]
     .map(([, tag, name, content]) => [tag, name, content.match(/<img\b[^>]*>/)[0]]));
@@ -45,9 +45,8 @@ function environment({ cachedPapers = false, cachedResearch = false,
       assert.equal(attrs.loading, "lazy");
       assert.equal(attrs.fetchpriority, "low");
     }
-    const primary = icon && attrs.class.includes("profile-link-icon-light");
-    if (primary) attrs.src = attrs["data-icon-src"];
-    const url = attrs["data-icon-src"] || attrs["data-src"] || attrs.src;
+    const primary = false;
+    const url = attrs[systemDark ? "data-light-src" : "data-dark-src"] || attrs["data-src"] || attrs.src;
     assert.ok(fs.statSync(path.join(root, url.split("?")[0])).size > 0);
     const cached = primary || (cachedPapers && className === "publication-figure") ||
       (cachedResearch && className === "research-figure" && !!attrs.src);
@@ -82,7 +81,8 @@ function environment({ cachedPapers = false, cachedResearch = false,
     requestAnimationFrame: callback => { frames.push(callback); return frames.length; },
     setTimeout: callback => timers.push(callback) });
   if (idle) window.requestIdleCallback = callback => idles.push(callback);
-  const document = events({ readyState: "interactive", hidden: false, querySelectorAll: () => images });
+  const document = events({ readyState: "interactive", hidden: false, querySelectorAll: () => images,
+    documentElement: { getAttribute: () => systemDark ? "dark" : "light" } });
   vm.runInNewContext(source, { window, document, navigator: { connection } });
   return { images, window, document, requests, timers,
     expected: images.filter(image => !image.cached),
@@ -97,9 +97,9 @@ function environment({ cachedPapers = false, cachedResearch = false,
   };
 }
 async function run() {
-  for (const options of [{}, { connection: { effectiveType: "3g" } }, { cachedPapers: true }]) {
+  for (const options of [{}, { systemDark: true }, { connection: { effectiveType: "3g" } }, { cachedPapers: true }]) {
     const e = environment(options);
-    assert.equal(e.images.length, 20); // 6 themed icons + 5 research + 9 papers.
+    assert.equal(e.images.length, 17); // 3 spare icons + 5 research + 9 papers.
     assert.equal(e.requests.length, 0);
     e.startBackground();
     for (let index = 0; index < e.expected.length; index++) {
@@ -110,6 +110,8 @@ async function run() {
     }
     const groupOrder = e.requests.map(image => image.container.className);
     assert.deepEqual(groupOrder.slice(0, 3), Array(3).fill("profile-links"));
+    assert.ok(e.requests.slice(0, 3).every(image => options.systemDark ?
+      !image.src.includes("-dark.webp") : image.src.includes("-dark.webp")));
     assert.deepEqual(groupOrder.slice(3, 8), Array(5).fill("research-figure"));
     e.images.forEach(image => e.window.siteImages.load(image));
     assert.equal(e.requests.length, e.expected.length); // No restart after warmup.

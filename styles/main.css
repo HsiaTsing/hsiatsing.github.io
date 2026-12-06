@@ -187,7 +187,6 @@ strong {
   overflow: hidden;
 }
 
-.profile-link-icon[data-icon-src]:not([src]),
 .profile-link-icon.is-error {
   visibility: hidden;
 }
@@ -700,9 +699,8 @@ hr {
 }
 .corresponding-author { font-size: 0.75em; line-height: 0; vertical-align: super; }
 
-/* The two icon sets share their existing 22px canvas and alignment. */
-.profile-link-icon-light, .profile-link-icon-dark { grid-area: 1 / 1; }
-.profile-link-icon-dark, .theme-toggle-sun { opacity: 0; }
+.profile-links picture { display: block; }
+.theme-toggle-sun { opacity: 0; }
 
 .theme-toggle {
   position: fixed;

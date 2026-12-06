@@ -2,12 +2,14 @@
 (function () {
   "use strict";
 
+  var dark = document.documentElement.getAttribute("data-theme") === "dark";
   var records = Array.prototype.map.call(
-    document.querySelectorAll(".profile-link-icon[data-icon-src], .research-figure img, .publication-figure img[src]"),
+    document.querySelectorAll(".profile-icon-spare, .research-figure img, .publication-figure img[src]"),
     function (image) {
       return { image: image, figure: image.closest(".profile-links, .research-figure, .publication-figure"),
-        panel: image.closest(".research-item"), icon: image.hasAttribute("data-icon-src"),
-        source: image.getAttribute("data-icon-src") || image.getAttribute("data-src") || image.getAttribute("src"),
+        panel: image.closest(".research-item"), icon: image.classList.contains("profile-icon-spare"),
+        source: image.getAttribute(dark ? "data-light-src" : "data-dark-src") ||
+          image.getAttribute("data-src") || image.getAttribute("src"),
         native: image.hasAttribute("src"), state: "pending", attempts: 0, urgent: false };
     }
   );

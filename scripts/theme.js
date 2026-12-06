@@ -14,21 +14,29 @@
   function validTheme(value) {
     return value === "light" || value === "dark" ? value : null;
   }
-
   try {
     chosenTheme = validTheme(window.localStorage.getItem(storageKey));
   } catch (error) {
-    // The toggle still works when browser storage is unavailable.
+    // Manual switching still works if browser storage is unavailable.
   }
 
   function selectedTheme() {
     return chosenTheme || (systemTheme.matches ? "dark" : "light");
   }
 
+  // Also called directly after the icon row is parsed, before deferred scripts.
+  window.syncProfileIcons = function () {
+    var dark = selectedTheme() === "dark";
+    var media = chosenTheme ? (dark ? "all" : "not all") : "(prefers-color-scheme: dark)";
+    Array.prototype.forEach.call(document.querySelectorAll(".profile-links picture source"), function (source) {
+      if (source.media !== media) { source.media = media; }
+    });
+  };
+
   function commitTheme(theme) {
     var dark = theme === "dark";
     root.setAttribute("data-theme", theme);
-    if (window.loadProfileIcons) { window.loadProfileIcons(theme); }
+    window.syncProfileIcons();
     darkStyles.media = dark ? "screen" : "not all";
     if (themeColor) {
       themeColor.setAttribute("content", dark ? "#12171d" : "#f0f0f0");
@@ -102,29 +110,8 @@
     }
   }
 
-  // Run in the head so a saved preference applies before the first paint.
+  // Restore a manual choice before first paint; otherwise follow the system.
   applyTheme();
-
-  function scheduleIconWarmup() {
-    if (window.siteImages || !window.loadProfileIcons) { return; }
-    function warm() {
-      // Normally the shared queue places spare icons before research images.
-      // Retain a fallback if that script failed to load.
-      if (!window.siteImages && window.loadProfileIcons) {
-        window.loadProfileIcons(selectedTheme(), true);
-      }
-    }
-    if (typeof window.requestIdleCallback === "function") {
-      window.requestIdleCallback(warm, { timeout: 1500 });
-    } else {
-      window.setTimeout(warm, 250);
-    }
-  }
-  if (document.readyState === "complete") {
-    scheduleIconWarmup();
-  } else {
-    window.addEventListener("load", scheduleIconWarmup, { once: true });
-  }
 
   function connectToggle() {
     button = document.getElementById("theme-toggle");
@@ -135,11 +122,7 @@
     button.hidden = false;
     button.addEventListener("click", function () {
       chosenTheme = selectedTheme() === "dark" ? "light" : "dark";
-      try {
-        window.localStorage.setItem(storageKey, chosenTheme);
-      } catch (error) {
-        // Keep the in-memory choice for the rest of this visit.
-      }
+      try { window.localStorage.setItem(storageKey, chosenTheme); } catch (error) {}
       applyTheme(true);
     });
   }
@@ -167,4 +150,5 @@
       applyTheme(true);
     }
   });
+
 }());

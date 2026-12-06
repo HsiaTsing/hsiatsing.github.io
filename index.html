@@ -13,23 +13,6 @@
       (function () {
         // Reserve the tab layout immediately without hiding visible content.
         var root = document.documentElement;
-        // Visible icons start immediately; the shared queue handles spare icons.
-        window.loadProfileIcons = function (theme, warmAll) {
-          theme = theme || root.getAttribute("data-theme") ||
-            (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-          var dark = theme === "dark";
-          Array.prototype.forEach.call(
-            document.querySelectorAll(".profile-link-icon[data-icon-src]"),
-            function (image) {
-              var active = image.classList.contains("profile-link-icon-dark") === dark;
-              image.fetchPriority = active ? "high" : "low";
-              if (!active && !warmAll) { return; }
-              if (window.siteImages && window.siteImages.load(image, active)) { return; }
-              var source = image.getAttribute("data-icon-src");
-              if (image.getAttribute("src") !== source) { image.src = source; }
-            }
-          );
-        };
         root.classList.add("research-tabs-loading", "news-loading");
         window.setTimeout(function () {
           root.classList.remove("research-tabs-loading", "news-loading");
@@ -52,14 +35,13 @@
         }
       }());
     </script>
-    <noscript><style>.profile-links noscript { display: contents; }</style></noscript>
     <link rel="preload" href="fonts/noto-serif-sc-name-bold.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="styles/main.css?v=40c95336c2b3">
-    <link id="dark-theme-styles" rel="stylesheet" href="styles/dark.css?v=bd50e928fde1" media="screen and (prefers-color-scheme: dark)">
-    <script src="scripts/theme.js?v=47161f0cbe0b"></script>
+    <link rel="stylesheet" href="styles/main.css?v=ead50b6882e4">
+    <link id="dark-theme-styles" rel="stylesheet" href="styles/dark.css?v=65bb432d356b" media="screen and (prefers-color-scheme: dark)">
+    <script src="scripts/theme.js?v=967ed5aa0a20"></script>
     <script src="scripts/orientation-transition.js?v=e99e4ee1c50a" defer></script>
     <script src="scripts/news.js?v=971128b89b27" defer></script>
-    <script src="scripts/publication-images.js?v=d394aedb2970" defer></script>
+    <script src="scripts/publication-images.js?v=e1bf0a8e2ecd" defer></script>
     <script src="scripts/research-tabs.js?v=41db7e847c84" defer blocking="render"></script>
   </head>
   <body>
@@ -73,14 +55,14 @@
 <div class="profile-section">
 
 <div class="profile-media"><img class="profile-portrait" src="./images/profile-qing-xia.webp?v=3fe95c463839" width="350" height="350" alt="Portrait of Qing Xia" fetchpriority="high"/>
-  <p class="profile-links"><a href="./documents/qing-xia-cv.pdf" aria-label="Curriculum vitae" title="Curriculum vitae"><img class="profile-link-icon profile-link-icon-light" data-icon-src="./images/icons/cv.webp?v=a0cbb91bc000" width="100" height="100" alt=""/><img class="profile-link-icon profile-link-icon-dark" data-icon-src="./images/icons/cv-dark.webp?v=2fa41ca9168f" width="100" height="100" alt=""/><noscript><img class="profile-link-icon profile-link-icon-light" src="./images/icons/cv.webp?v=a0cbb91bc000" width="100" height="100" alt=""/><img class="profile-link-icon profile-link-icon-dark" src="./images/icons/cv-dark.webp?v=2fa41ca9168f" width="100" height="100" alt=""/></noscript></a>
+  <p class="profile-links"><a href="./documents/qing-xia-cv.pdf" aria-label="Curriculum vitae" title="Curriculum vitae"><picture><source media="(prefers-color-scheme: dark)" srcset="./images/icons/cv-dark.webp?v=2fa41ca9168f"><img class="profile-link-icon" src="./images/icons/cv.webp?v=a0cbb91bc000" fetchpriority="high" width="100" height="100" alt=""></picture><img class="profile-icon-spare" data-light-src="./images/icons/cv.webp?v=a0cbb91bc000" data-dark-src="./images/icons/cv-dark.webp?v=2fa41ca9168f" hidden alt=""></a>
     <a href="https://scholar.google.com/citations?user=cEtRHUgAAAAJ" aria-label="Google Scholar" title="Google Scholar"><img class="profile-link-icon" fetchpriority="high" src="./images/icons/google-scholar.webp?v=b3bfce41e735" width="100" height="100" alt=""/></a>
     <a href="https://dblp.org/pid/62/2726-2.html" aria-label="DBLP" title="DBLP"><img class="profile-link-icon" fetchpriority="high" src="./images/icons/dblp.webp?v=c8eda32aafc6" width="100" height="100" alt=""/></a>
     <a href="https://www.researchgate.net/profile/Qing-Xia-11" aria-label="ResearchGate" title="ResearchGate"><img class="profile-link-icon" fetchpriority="high" src="./images/icons/researchgate.webp?v=3765ca88cf92" width="100" height="100" alt=""/></a>
-    <a href="https://github.com/HsiaTsing" aria-label="GitHub" title="GitHub"><img class="profile-link-icon profile-link-icon-light" data-icon-src="./images/icons/github.webp?v=f9610d120828" width="100" height="100" alt=""/><img class="profile-link-icon profile-link-icon-dark" data-icon-src="./images/icons/github-dark.webp?v=ed7e6f252996" width="100" height="100" alt=""/><noscript><img class="profile-link-icon profile-link-icon-light" src="./images/icons/github.webp?v=f9610d120828" width="100" height="100" alt=""/><img class="profile-link-icon profile-link-icon-dark" src="./images/icons/github-dark.webp?v=ed7e6f252996" width="100" height="100" alt=""/></noscript></a>
-    <a href="https://scse.buaa.edu.cn/info/1131/3272.htm" aria-label="Beihang University faculty profile" title="Beihang University"><img class="profile-link-icon profile-link-icon-light" data-icon-src="./images/icons/beihang.webp?v=000749f2fad2" width="100" height="100" alt=""/><img class="profile-link-icon profile-link-icon-dark" data-icon-src="./images/icons/beihang-dark.webp?v=a574c3f5ce5b" width="100" height="100" alt=""/><noscript><img class="profile-link-icon profile-link-icon-light" src="./images/icons/beihang.webp?v=000749f2fad2" width="100" height="100" alt=""/><img class="profile-link-icon profile-link-icon-dark" src="./images/icons/beihang-dark.webp?v=a574c3f5ce5b" width="100" height="100" alt=""/></noscript></a>
+    <a href="https://github.com/HsiaTsing" aria-label="GitHub" title="GitHub"><picture><source media="(prefers-color-scheme: dark)" srcset="./images/icons/github-dark.webp?v=ed7e6f252996"><img class="profile-link-icon" src="./images/icons/github.webp?v=f9610d120828" fetchpriority="high" width="100" height="100" alt=""></picture><img class="profile-icon-spare" data-light-src="./images/icons/github.webp?v=f9610d120828" data-dark-src="./images/icons/github-dark.webp?v=ed7e6f252996" hidden alt=""></a>
+    <a href="https://scse.buaa.edu.cn/info/1131/3272.htm" aria-label="Beihang University faculty profile" title="Beihang University"><picture><source media="(prefers-color-scheme: dark)" srcset="./images/icons/beihang-dark.webp?v=a574c3f5ce5b"><img class="profile-link-icon" src="./images/icons/beihang.webp?v=000749f2fad2" fetchpriority="high" width="100" height="100" alt=""></picture><img class="profile-icon-spare" data-light-src="./images/icons/beihang.webp?v=000749f2fad2" data-dark-src="./images/icons/beihang-dark.webp?v=a574c3f5ce5b" hidden alt=""></a>
   </p>
-  <script>window.loadProfileIcons();</script>
+  <script>if (window.syncProfileIcons) { window.syncProfileIcons(); }</script>
 </div>
 
 <div class="subwrapper">

@@ -1,4 +1,4 @@
-/* Loaded for the system theme by default; theme.js applies a saved or manual choice. */
+/* Follows the system by default; theme.js restores a saved manual preference. */
 @media screen {
   html {
     color-scheme: dark;
@@ -37,8 +37,8 @@
   }
   .news-toggle:focus-visible, .research-tabs button:focus-visible,
   .research-item:focus-visible { outline-color: #93c4ec; }
-  .profile-link-icon-light, .theme-toggle-moon { opacity: 0; }
-  .profile-link-icon-dark, .theme-toggle-sun { opacity: 1; }
+  .theme-toggle-moon { opacity: 0; }
+  .theme-toggle-sun { opacity: 1; }
   .theme-toggle {
     border-color: #4b5868;
     background: #232d39;
