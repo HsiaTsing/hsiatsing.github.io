@@ -45,9 +45,10 @@ function environment({ cachedPapers = false, cachedResearch = false,
       assert.equal(attrs.loading, "lazy");
       assert.equal(attrs.fetchpriority, "low");
     } else if (className === "research-figure" && attrs.src) {
-      // The visible panel is first-screen; hidden tabs stay lazy but keep a
-      // real src so the browser can discover and schedule them before scripts.
-      assert.equal(attrs.loading, researchIndex === 0 ? "eager" : "lazy");
+      // Every research figure keeps a real src so the browser can discover
+      // it, but stays lazy so none compete with the first screen; the warmup
+      // queue promotes them right after first paint.
+      assert.equal(attrs.loading, "lazy");
       assert.ok(!attrs.fetchpriority);
     }
     const primary = false;
