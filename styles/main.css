@@ -187,6 +187,10 @@ strong {
   overflow: hidden;
 }
 
+.profile-link-icon[data-icon-src]:not([src]) {
+  visibility: hidden;
+}
+
 .subwrapper {
   min-width: 0;
 }

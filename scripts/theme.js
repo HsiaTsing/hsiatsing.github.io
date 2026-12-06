@@ -28,6 +28,7 @@
   function commitTheme(theme) {
     var dark = theme === "dark";
     root.setAttribute("data-theme", theme);
+    if (window.loadProfileIcons) { window.loadProfileIcons(theme); }
     darkStyles.media = dark ? "screen" : "not all";
     if (themeColor) {
       themeColor.setAttribute("content", dark ? "#12171d" : "#f0f0f0");
@@ -103,6 +104,22 @@
 
   // Run in the head so a saved preference applies before the first paint.
   applyTheme();
+
+  function scheduleIconWarmup() {
+    function warm() {
+      if (window.loadProfileIcons) { window.loadProfileIcons(selectedTheme(), true); }
+    }
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(warm, { timeout: 1500 });
+    } else {
+      window.setTimeout(warm, 250);
+    }
+  }
+  if (document.readyState === "complete") {
+    scheduleIconWarmup();
+  } else {
+    window.addEventListener("load", scheduleIconWarmup, { once: true });
+  }
 
   function connectToggle() {
     button = document.getElementById("theme-toggle");
