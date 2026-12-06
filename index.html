@@ -9,13 +9,25 @@
 	<link rel="icon" href="./images/site-icon.jpg?v=6f2d9c87200f" sizes="32x32">
 	<link rel="apple-touch-icon" href="./images/site-icon.jpg?v=6f2d9c87200f">
     <link rel="preload" as="image" href="./images/profile-qing-xia.webp?v=3fe95c463839" fetchpriority="high">
+    <script id="restore-images">
+      (function () {
+        try {
+          if (!/^(reload|back_forward)$/.test(performance.getEntriesByType("navigation")[0].type)) { return; }
+          JSON.parse(window.sessionStorage.getItem("qing-xia-visible-papers") || "[]").forEach(function (src) {
+            var link = document.createElement("link");
+            link.rel = "preload"; link.as = "image"; link.href = src; link.fetchPriority = "high";
+            document.head.appendChild(link);
+          });
+        } catch (error) {}
+      }());
+    </script>
     <script>
       (function () {
         // Reserve the tab layout immediately without hiding visible content.
         var root = document.documentElement;
         root.classList.add("research-tabs-loading", "news-loading");
         window.setTimeout(function () {
-          root.classList.remove("research-tabs-loading", "news-loading");
+          root.classList.remove("research-tabs-loading");
         }, 4000);
         var platform = (navigator.userAgentData && navigator.userAgentData.platform) ||
           navigator.platform || "";
@@ -36,160 +48,30 @@
       }());
     </script>
     <link rel="preload" href="fonts/noto-serif-sc-name-bold.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="styles/main.css?v=1e346a23f1c4">
+    <link rel="stylesheet" href="styles/main.css?v=d0661933a40c">
     <link id="dark-theme-styles" rel="stylesheet" href="styles/dark.css?v=65bb432d356b" media="screen and (prefers-color-scheme: dark)">
-    <script>
-/* Inlined from scripts/theme.js: theme setup must run before first paint to avoid a flash. */
-(function () {
-  "use strict";
-
-  var root = document.documentElement;
-  var darkStyles = document.getElementById("dark-theme-styles");
-  var themeColor = document.querySelector('meta[name="theme-color"]');
-  var systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
-  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var activeTransition = null;
-  var storageKey = "qing-xia-theme";
-  var chosenTheme = null;
-  var button = null;
-
-  function validTheme(value) {
-    return value === "light" || value === "dark" ? value : null;
-  }
-  try {
-    chosenTheme = validTheme(window.localStorage.getItem(storageKey));
-  } catch (error) {
-    // Manual switching still works if browser storage is unavailable.
-  }
-
-  function selectedTheme() {
-    return chosenTheme || (systemTheme.matches ? "dark" : "light");
-  }
-
-  function commitTheme(theme) {
-    var dark = theme === "dark";
-    root.setAttribute("data-theme", theme);
-    darkStyles.media = dark ? "screen" : "not all";
-    if (themeColor) {
-      themeColor.setAttribute("content", dark ? "#12171d" : "#f0f0f0");
-    }
-    if (button) {
-      var label = dark ? "Switch to light theme" : "Switch to dark theme";
-      button.setAttribute("aria-label", label);
-      button.setAttribute("title", label);
-      button.setAttribute("aria-pressed", String(dark));
-    }
-  }
-
-  function paletteReady(theme) {
-    if (theme !== "dark" || darkStyles.sheet) {
-      return;
-    }
-    // A first toggle can happen while the initially inactive stylesheet loads.
-    return new Promise(function (resolve) {
-      var timer = window.setTimeout(finish, 1000);
-      function finish() {
-        window.clearTimeout(timer);
-        darkStyles.removeEventListener("load", finish);
-        darkStyles.removeEventListener("error", finish);
-        resolve();
-      }
-      darkStyles.addEventListener("load", finish);
-      darkStyles.addEventListener("error", finish);
-    });
-  }
-
-  function applyTheme(animate) {
-    if (activeTransition) {
-      // Finish the pending DOM update first; then apply the latest choice.
-      activeTransition.skipTransition();
-      return;
-    }
-    var theme = selectedTheme();
-    if (!animate || reduceMotion.matches ||
-        typeof document.startViewTransition !== "function" ||
-        root.getAttribute("data-theme") === theme) {
-      commitTheme(theme);
-      return;
-    }
-
-    root.classList.add("theme-snapshot-transition");
-    try {
-      var transition = document.startViewTransition(function () {
-        // Read the latest choice so clicks before snapshot capture coalesce.
-        var nextTheme = selectedTheme();
-        commitTheme(nextTheme);
-        return paletteReady(nextTheme);
-      });
-      activeTransition = transition;
-      transition.ready.catch(function () {
-        // Skipping an interrupted transition rejects ready, not the update.
-      });
-      function finishTransition() {
-        if (activeTransition !== transition) {
-          return;
-        }
-        activeTransition = null;
-        root.classList.remove("theme-snapshot-transition");
-        if (root.getAttribute("data-theme") !== selectedTheme()) {
-          applyTheme(true);
-        }
-      }
-      transition.finished.then(finishTransition, finishTransition);
-    } catch (error) {
-      root.classList.remove("theme-snapshot-transition");
-      commitTheme(selectedTheme());
-    }
-  }
-
-  // Restore a manual choice before first paint; otherwise follow the system.
-  applyTheme();
-
-  function connectToggle() {
-    button = document.getElementById("theme-toggle");
-    if (!button) {
-      return;
-    }
-    applyTheme();
-    button.hidden = false;
-    button.addEventListener("click", function () {
-      chosenTheme = selectedTheme() === "dark" ? "light" : "dark";
-      try { window.localStorage.setItem(storageKey, chosenTheme); } catch (error) {}
-      applyTheme(true);
-    });
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", connectToggle);
-  } else {
-    connectToggle();
-  }
-
-  function followSystemTheme() {
-    if (!chosenTheme) {
-      applyTheme(true);
-    }
-  }
-  if (systemTheme.addEventListener) {
-    systemTheme.addEventListener("change", followSystemTheme);
-  } else {
-    systemTheme.addListener(followSystemTheme);
-  }
-
-  window.addEventListener("storage", function (event) {
-    if (event.key === storageKey || event.key === null) {
-      chosenTheme = validTheme(event.newValue);
-      applyTheme(true);
-    }
-  });
-
-}());
-</script>
-    <script src="scripts/orientation-transition.js?v=e66422a61c7c" defer></script>
-    <script src="scripts/news.js?v=971128b89b27" defer></script>
-    <script src="scripts/publication-images.js?v=bd43687ac9a1" defer></script>
+    <script id="theme-init">
+      (function () {
+        var root = document.documentElement, choice = "";
+        try { choice = window.localStorage.getItem("qing-xia-theme"); } catch (error) {}
+        choice = choice === "light" || choice === "dark" ? choice : "";
+        var theme = choice || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        root.setAttribute("data-theme-choice", choice);
+        root.setAttribute("data-theme", theme);
+        document.getElementById("dark-theme-styles").media = theme === "dark" ? "screen" : "not all";
+        document.querySelector('meta[name="theme-color"]').setAttribute("content", theme === "dark" ? "#12171d" : "#f0f0f0");
+      }());
+    </script>
+    <script src="scripts/orientation-transition.js?v=a249b866277f" defer></script>
+    <script src="scripts/news.js?v=7592af1564fa" defer onerror="document.documentElement.classList.remove('news-loading')"></script>
+    <script src="scripts/publication-images.js?v=fdeaf9c9760b" defer></script>
+    <script src="scripts/theme.js?v=16f5813c28f3" defer></script>
   </head>
   <body>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme" disabled>
+      <svg class="theme-toggle-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.5 13A8.5 8.5 0 0 1 11 3.5 8.5 8.5 0 1 0 20.5 13Z"/></svg>
+      <svg class="theme-toggle-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2V4M12 20V22M2 12H4M20 12H22M4.9 4.9L6.3 6.3M17.7 17.7L19.1 19.1M4.9 19.1L6.3 17.7M17.7 6.3L19.1 4.9"/></svg>
+    </button>
     <div class="wrapper">
 
 <h1 id="qing-xia">
@@ -320,14 +202,12 @@
    painted, otherwise the bar flashes with its unmeasured fallback layout. */
 (function () {
   "use strict";
-
   var section = document.querySelector(".research-section");
   var tabList = section && section.querySelector(".research-tabs");
   if (!tabList) {
     return;
   }
-
-  var tabs = Array.prototype.slice.call(tabList.querySelectorAll('[role="tab"]'));
+  var tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
   var panels = tabs.map(function (tab) {
     return document.getElementById(tab.getAttribute("aria-controls"));
   });
@@ -336,7 +216,6 @@
   var labelLayouts = [];
   var labelMeasurements = Object.create(null);
   var previousLayoutKey = null;
-
   function measureLabel(text, fontSize, fontFamily, bold) {
     var font = (bold === false ? "normal " : "bold ") +
       fontSize + "px " + fontFamily;
@@ -348,7 +227,6 @@
     var fullWidth = textMeasure.measureText(text).width;
     var best = { lines: [text], width: fullWidth };
     var words = text.split(/\s+/);
-
     for (var index = 1; index < words.length; index += 1) {
       var first = words.slice(0, index).join(" ");
       var second = words.slice(index).join(" ");
@@ -360,17 +238,14 @@
         best = { lines: [first, second], width: width };
       }
     }
-
     var measured = { fullWidth: fullWidth, split: best };
     labelMeasurements[key] = measured;
     return measured;
   }
-
   function fitTabLabels() {
     if (!textMeasure || !tabList.clientWidth) {
       return;
     }
-
     var fontSize = 16;
     var availableWidth = tabList.clientWidth;
     var styles = tabs.map(function (tab) {
@@ -400,19 +275,17 @@
       textTotal += measured.split.width;
       fullTotal += normalWidth + padding + 1;
       selectedExtra = Math.max(selectedExtra, measured.fullWidth - normalWidth);
-      return { text: text, family: style.family, padding: padding, measured: measured };
+      return { text: text, family: style.family, padding: padding };
     });
     // Leave a little breathing room before wrapping, independently of panel layout.
     var singleLineReserve = 24;
     var singleLine = fullTotal + selectedExtra + singleLineReserve <= availableWidth;
-
     // Keep the normal size while two lines fit; only then reduce the shared size.
     if (textTotal + paddingTotal + tabs.length > availableWidth) {
       fontSize = Math.max(1, Math.floor(
         16 * (availableWidth - paddingTotal - tabs.length) / textTotal * 10
       ) / 10);
     }
-
     var widths = measurements.map(function (item, index) {
       item.measured = measureLabel(item.text, fontSize, item.family);
       var normalWidth = measureLabel(item.text, fontSize, item.family, false).fullWidth;
@@ -428,7 +301,6 @@
     if (tabList.style.gridTemplateColumns !== columns) {
       tabList.style.gridTemplateColumns = columns;
     }
-
     tabs.forEach(function (tab, index) {
       var item = measurements[index];
       var lines = singleLine ? [item.text] : item.measured.split.lines;
@@ -448,7 +320,6 @@
       });
     });
   }
-
   function scheduleLabelLayout() {
     if (labelFrame !== null) {
       window.cancelAnimationFrame(labelFrame);
@@ -458,14 +329,12 @@
       fitTabLabels();
     });
   }
-
   function loadPanelImages(panel, urgent) {
     if (!window.siteImages) { return; }
-    Array.prototype.forEach.call(panel.querySelectorAll(".research-figure img"), function (image) {
+    panel.querySelectorAll(".research-figure img").forEach(function (image) {
       window.siteImages.load(image, urgent);
     });
   }
-
   function selectTab(index, moveFocus) {
     loadPanelImages(panels[index], moveFocus);
     tabs.forEach(function (tab, tabIndex) {
@@ -475,15 +344,12 @@
       panels[tabIndex].hidden = !selected;
       panels[tabIndex].inert = !selected;
     });
-
     fitTabLabels();
-
     if (moveFocus) {
       tabs[index].focus({ preventScroll: true });
       window.dispatchEvent(new Event("researchtabchange"));
     }
   }
-
   tabs.forEach(function (tab, index) {
     var label = document.createElement("span");
     label.className = "research-tab-label";
@@ -492,18 +358,15 @@
     tab.setAttribute("aria-label", tab.getAttribute("title") || label.textContent);
     tab.textContent = "";
     tab.appendChild(label);
-
     function warmTargetImage() {
       loadPanelImages(panels[index], true);
     }
     tab.addEventListener("pointerenter", warmTargetImage);
     tab.addEventListener("focus", warmTargetImage);
     tab.addEventListener("pointerdown", warmTargetImage);
-
     tab.addEventListener("click", function () {
       selectTab(index, true);
     });
-
     tab.addEventListener("keydown", function (event) {
       var nextIndex;
       if (event.key === "ArrowRight") {
@@ -521,7 +384,6 @@
       selectTab(nextIndex, true);
     });
   });
-
   section.classList.add("research-tabs-enabled");
   tabList.hidden = false;
   // Finish synchronously so the tab layout is correct at first paint.
@@ -536,7 +398,6 @@
       window.dispatchEvent(new Event("researchtabchange"));
     });
   }
-
   if (window.ResizeObserver) {
     var observedWidth = tabList.getBoundingClientRect().width;
     var labelObserver = new ResizeObserver(function (entries) {
@@ -558,7 +419,7 @@
 <!-- Papers are ordered newest first, independently of the research tabs. Journal years follow final issues. -->
 <ol class="publication-list">
 <li class="publication-item">
-        <figure class="publication-figure"><a href="https://arxiv.org/abs/2611.01536" aria-label="View CUFormer: Modality-Aware CT-Ultrasound Point Cloud Registration for Orthopedic Navigation on arXiv"><img loading="lazy" fetchpriority="low" src="./images/publications/cuformer.webp?v=e826491932dc" width="436" height="236" alt="CUFormer pipeline with modality-aware features, visibility-guided correspondences, and rigid registration."></a></figure>
+        <figure class="publication-figure"><a href="https://arxiv.org/abs/2611.01536" aria-label="View CUFormer: Modality-Aware CT-Ultrasound Point Cloud Registration for Orthopedic Navigation on arXiv"><img loading="lazy" decoding="sync" fetchpriority="low" src="./images/publications/cuformer.webp?v=e826491932dc" width="436" height="236" alt="CUFormer pipeline with modality-aware features, visibility-guided correspondences, and rigid registration."></a></figure>
         <div class="publication-copy">
           <h3><a href="https://arxiv.org/abs/2611.01536" title="CUFormer: Modality-Aware CT-Ultrasound Point Cloud Registration for Orthopedic Navigation">CUFormer: Modality-Aware CT-Ultrasound Point Cloud Registration for Orthopedic Navigation</a></h3>
           <p class="publication-authors" title="Lixing Tan, Hongye Hao, Tianrun Gu, Qing Xia*, Yuting Guo, Shuai Li, Aimin Hao" aria-label="Lixing Tan, Hongye Hao, Tianrun Gu, Qing Xia*, Yuting Guo, Shuai Li, Aimin Hao"><span class="publication-author">Lixing Tan</span>, <span class="publication-author">Hongye Hao</span>, <span class="publication-author">Tianrun Gu</span>, <span class="publication-author"><strong>Qing Xia</strong><sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Yuting Guo</span>, <span class="publication-author">Shuai Li</span>, <span class="publication-author">Aimin Hao</span></p>
@@ -567,7 +428,7 @@
         </div>
       </li>
 <li class="publication-item">
-        <figure class="publication-figure"><a href="https://arxiv.org/abs/2611.01541" aria-label="View MoPort: A View-Aware 2D Interface for Motion Language Models on arXiv"><img loading="lazy" fetchpriority="low" src="./images/publications/moport.webp?v=3fee8608cfd0" width="436" height="236" alt="MoPort framework showing paired view alignment, camera-modulated encoding, and plug-and-play inference."></a></figure>
+        <figure class="publication-figure"><a href="https://arxiv.org/abs/2611.01541" aria-label="View MoPort: A View-Aware 2D Interface for Motion Language Models on arXiv"><img loading="lazy" decoding="sync" fetchpriority="low" src="./images/publications/moport.webp?v=3fee8608cfd0" width="436" height="236" alt="MoPort framework showing paired view alignment, camera-modulated encoding, and plug-and-play inference."></a></figure>
         <div class="publication-copy">
           <h3><a href="https://arxiv.org/abs/2611.01541" title="MoPort: A View-Aware 2D Interface for Motion Language Models">MoPort: A View-Aware 2D Interface for Motion Language Models</a></h3>
           <p class="publication-authors" title="Lixing Tan, Qing Xia*, Yuting Guo, Shuai Li, Aimin Hao" aria-label="Lixing Tan, Qing Xia*, Yuting Guo, Shuai Li, Aimin Hao"><span class="publication-author">Lixing Tan</span>, <span class="publication-author"><strong>Qing Xia</strong><sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Yuting Guo</span>, <span class="publication-author">Shuai Li</span>, <span class="publication-author">Aimin Hao</span></p>
@@ -576,7 +437,7 @@
         </div>
       </li>
 <li class="publication-item">
-        <figure class="publication-figure"><a href="https://arxiv.org/abs/2609.32462" aria-label="View Can Motion-Language Models Ground Structure? STRIDE for Evaluating the Evaluators on arXiv"><img loading="lazy" fetchpriority="low" src="./images/publications/stride.webp?v=add41b93e040" width="436" height="236" alt="STRIDE examples comparing temporal order, mirror reflection, and action identity in three motion sequences and their captions."></a></figure>
+        <figure class="publication-figure"><a href="https://arxiv.org/abs/2609.32462" aria-label="View Can Motion-Language Models Ground Structure? STRIDE for Evaluating the Evaluators on arXiv"><img loading="lazy" decoding="sync" fetchpriority="low" src="./images/publications/stride.webp?v=add41b93e040" width="436" height="236" alt="STRIDE examples comparing temporal order, mirror reflection, and action identity in three motion sequences and their captions."></a></figure>
         <div class="publication-copy">
           <h3><a href="https://arxiv.org/abs/2609.32462" title="Can Motion-Language Models Ground Structure? STRIDE for Evaluating the Evaluators">Can Motion-Language Models Ground Structure? STRIDE for Evaluating the Evaluators</a></h3>
           <p class="publication-authors" title="Lixing Tan, Qing Xia*, Yuting Guo, Shuai Li, Aimin Hao" aria-label="Lixing Tan, Qing Xia*, Yuting Guo, Shuai Li, Aimin Hao"><span class="publication-author">Lixing Tan</span>, <span class="publication-author"><strong>Qing Xia</strong><sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Yuting Guo</span>, <span class="publication-author">Shuai Li</span>, <span class="publication-author">Aimin Hao</span></p>
@@ -585,7 +446,7 @@
         </div>
       </li>
 <li class="publication-item">
-        <figure class="publication-figure"><a href="https://arxiv.org/abs/2609.32460" aria-label="View REMEDY: How Far Is Video Generation from Medical Education World Models? on arXiv"><img loading="lazy" fetchpriority="low" src="./images/publications/remedy.webp?v=a8d3a9d4889b" width="436" height="236" alt="REMEDY benchmark overview showing clinical demonstration scenarios, video generation, and evaluation of clinical actions and video quality."></a></figure>
+        <figure class="publication-figure"><a href="https://arxiv.org/abs/2609.32460" aria-label="View REMEDY: How Far Is Video Generation from Medical Education World Models? on arXiv"><img loading="lazy" decoding="sync" fetchpriority="low" src="./images/publications/remedy.webp?v=a8d3a9d4889b" width="436" height="236" alt="REMEDY benchmark overview showing clinical demonstration scenarios, video generation, and evaluation of clinical actions and video quality."></a></figure>
         <div class="publication-copy">
           <h3><a href="https://arxiv.org/abs/2609.32460" title="REMEDY: How Far Is Video Generation from Medical Education World Models?">REMEDY: How Far Is Video Generation from Medical Education World Models?</a></h3>
           <p class="publication-authors" title="Lixing Tan, Yanghao Zhou, Qing Xia*, Yuting Guo, Shuai Li, Aimin Hao" aria-label="Lixing Tan, Yanghao Zhou, Qing Xia*, Yuting Guo, Shuai Li, Aimin Hao"><span class="publication-author">Lixing Tan</span>, <span class="publication-author">Yanghao Zhou</span>, <span class="publication-author"><strong>Qing Xia</strong><sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Yuting Guo</span>, <span class="publication-author">Shuai Li</span>, <span class="publication-author">Aimin Hao</span></p>
@@ -594,7 +455,7 @@
         </div>
       </li>
 <li class="publication-item">
-        <figure class="publication-figure"><a href="https://ieeexplore.ieee.org/document/10797672" aria-label="View Slice2Mesh: 3D Surface Reconstruction From Sparse Slices of Images for the Left Ventricle on the publisher website"><img loading="lazy" fetchpriority="low" src="./images/publications/slice2mesh.webp?v=6131788b8b5b" width="436" height="236" alt="Slice2Mesh architecture showing sparse MRI inputs, feature sampling, and iterative deformation of a left-ventricular template mesh."></a></figure>
+        <figure class="publication-figure"><a href="https://ieeexplore.ieee.org/document/10797672" aria-label="View Slice2Mesh: 3D Surface Reconstruction From Sparse Slices of Images for the Left Ventricle on the publisher website"><img loading="lazy" decoding="sync" fetchpriority="low" src="./images/publications/slice2mesh.webp?v=6131788b8b5b" width="436" height="236" alt="Slice2Mesh architecture showing sparse MRI inputs, feature sampling, and iterative deformation of a left-ventricular template mesh."></a></figure>
         <div class="publication-copy">
           <h3><a href="https://ieeexplore.ieee.org/document/10797672" title="Slice2Mesh: 3D Surface Reconstruction From Sparse Slices of Images for the Left Ventricle">Slice2Mesh: 3D Surface Reconstruction From Sparse Slices of Images for the Left Ventricle</a></h3>
           <p class="publication-authors" title="Jia Xiao, Wen Zheng, Wenji Wang, Qing Xia*, Zhennan Yan, Qian Guo, Xiao Wang*, Shaoping Nie*, Shaoting Zhang" aria-label="Jia Xiao, Wen Zheng, Wenji Wang, Qing Xia*, Zhennan Yan, Qian Guo, Xiao Wang*, Shaoping Nie*, Shaoting Zhang"><span class="publication-author">Jia Xiao</span>, <span class="publication-author">Wen Zheng</span>, <span class="publication-author">Wenji Wang</span>, <span class="publication-author"><strong>Qing Xia</strong><sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, …, <span class="publication-author">Xiao Wang<sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Shaoping Nie<sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Shaoting Zhang</span></p>
@@ -603,7 +464,7 @@
         </div>
       </li>
 <li class="publication-item">
-        <figure class="publication-figure"><a href="https://ieeexplore.ieee.org/document/10614624" aria-label="View Segmentation and Vascular Vectorization for Coronary Artery by Geometry-Based Cascaded Neural Network on the publisher website"><img loading="lazy" fetchpriority="low" src="./images/publications/coronary-vectorization.webp?v=9ce5cbcf3956" width="436" height="236" alt="Geometry-based cascaded network with mesh deformation segmentation followed by mesh refinement segmentation."></a></figure>
+        <figure class="publication-figure"><a href="https://ieeexplore.ieee.org/document/10614624" aria-label="View Segmentation and Vascular Vectorization for Coronary Artery by Geometry-Based Cascaded Neural Network on the publisher website"><img loading="lazy" decoding="sync" fetchpriority="low" src="./images/publications/coronary-vectorization.webp?v=9ce5cbcf3956" width="436" height="236" alt="Geometry-based cascaded network with mesh deformation segmentation followed by mesh refinement segmentation."></a></figure>
         <div class="publication-copy">
           <h3><a href="https://ieeexplore.ieee.org/document/10614624" title="Segmentation and Vascular Vectorization for Coronary Artery by Geometry-Based Cascaded Neural Network">Segmentation and Vascular Vectorization for Coronary Artery by Geometry-Based Cascaded Neural Network</a></h3>
           <p class="publication-authors" title="Xiaoyu Yang, Lijian Xu*, Simon Yu, Qing Xia, Hongsheng Li, Shaoting Zhang" aria-label="Xiaoyu Yang, Lijian Xu*, Simon Yu, Qing Xia, Hongsheng Li, Shaoting Zhang"><span class="publication-author">Xiaoyu Yang</span>, <span class="publication-author">Lijian Xu<sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Simon Yu</span>, <span class="publication-author"><strong>Qing Xia</strong></span>, <span class="publication-author">Hongsheng Li</span>, <span class="publication-author">Shaoting Zhang</span></p>
@@ -612,7 +473,7 @@
         </div>
       </li>
 <li class="publication-item">
-        <figure class="publication-figure"><a href="https://www.sciencedirect.com/science/article/pii/S1361841523002591" aria-label="View AVDNet: Joint Coronary Artery and Vein Segmentation With Topological Consistency on the publisher website"><img loading="lazy" fetchpriority="low" src="./images/publications/avdnet.webp?v=4b2e5c4669a2" width="436" height="236" alt="Three original Figure 1 panels stacked on the left: enlarged coronary anatomy, an easy case, and a hard case; the complete AVDNet two-stage workflow remains on the right."></a></figure>
+        <figure class="publication-figure"><a href="https://www.sciencedirect.com/science/article/pii/S1361841523002591" aria-label="View AVDNet: Joint Coronary Artery and Vein Segmentation With Topological Consistency on the publisher website"><img loading="lazy" decoding="sync" fetchpriority="low" src="./images/publications/avdnet.webp?v=4b2e5c4669a2" width="436" height="236" alt="Three original Figure 1 panels stacked on the left: enlarged coronary anatomy, an easy case, and a hard case; the complete AVDNet two-stage workflow remains on the right."></a></figure>
         <div class="publication-copy">
           <h3><a href="https://www.sciencedirect.com/science/article/pii/S1361841523002591" title="AVDNet: Joint Coronary Artery and Vein Segmentation With Topological Consistency">AVDNet: Joint Coronary Artery and Vein Segmentation With Topological Consistency</a></h3>
           <p class="publication-authors" title="Wenji Wang, Qing Xia*, Zhennan Yan, Zhiqiang Hu, Yinan Chen, Wen Zheng, Xiao Wang, Shaoping Nie, Dimitris Metaxas, Shaoting Zhang" aria-label="Wenji Wang, Qing Xia*, Zhennan Yan, Zhiqiang Hu, Yinan Chen, Wen Zheng, Xiao Wang, Shaoping Nie, Dimitris Metaxas, Shaoting Zhang"><span class="publication-author">Wenji Wang</span>, <span class="publication-author"><strong>Qing Xia</strong><sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Zhennan Yan</span>, …, <span class="publication-author">Shaoping Nie</span>, <span class="publication-author">Dimitris Metaxas</span>, <span class="publication-author">Shaoting Zhang</span></p>
@@ -622,7 +483,7 @@
       </li>
 <li class="publication-item">
         <!-- Figure adapted from Ning et al., Nature Communications 14:7900 (2023), https://www.nature.com/articles/s41467-023-43771-5 ; CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ -->
-        <figure class="publication-figure"><a href="https://www.nature.com/articles/s41467-023-43771-5" aria-label="View Genome-Wide Association Analysis of Left Ventricular Imaging-Derived Phenotypes Identifies 72 Risk Loci and Yields Genetic Insights Into Hypertrophic Cardiomyopathy on the publisher website"><img loading="lazy" fetchpriority="low" src="./images/publications/left-ventricular-gwas.webp?v=a73ed831640d" width="436" height="236" alt="Myocardial segmentation and measurement workflow from cardiac MRI to regional left-ventricular wall-thickness phenotypes."></a></figure>
+        <figure class="publication-figure"><a href="https://www.nature.com/articles/s41467-023-43771-5" aria-label="View Genome-Wide Association Analysis of Left Ventricular Imaging-Derived Phenotypes Identifies 72 Risk Loci and Yields Genetic Insights Into Hypertrophic Cardiomyopathy on the publisher website"><img loading="lazy" decoding="sync" fetchpriority="low" src="./images/publications/left-ventricular-gwas.webp?v=a73ed831640d" width="436" height="236" alt="Myocardial segmentation and measurement workflow from cardiac MRI to regional left-ventricular wall-thickness phenotypes."></a></figure>
         <div class="publication-copy">
           <h3><a href="https://www.nature.com/articles/s41467-023-43771-5" title="Genome-Wide Association Analysis of Left Ventricular Imaging-Derived Phenotypes Identifies 72 Risk Loci and Yields Genetic Insights Into Hypertrophic Cardiomyopathy">Genome-Wide Association Analysis of Left Ventricular Imaging-Derived Phenotypes Identifies 72 Risk Loci and Yields Genetic Insights Into Hypertrophic Cardiomyopathy</a></h3>
           <p class="publication-authors" title="Caibo Ning, Linyun Fan, Meng Jin, Wenji Wang, Zhiqiang Hu, Yimin Cai, Liangkai Chen, Zequn Lu, Ming Zhang, Can Chen, Yanmin Li, Fuwei Zhang, Wenzhuo Wang, Yizhuo Liu, Shuoni Chen, Yuan Jiang, Chunyi He, Zhuo Wang, Xu Chen, Hanting Li, Gaoyuan Li, Qianying Ma, Hui Geng, Wen Tian, Heng Zhang, Bo Liu, Qing Xia, Xiaojun Yang, Zhongchun Liu, Bin Li, Ying Zhu, Xiangpan Li, Shaoting Zhang*, Jianbo Tian*, Xiaoping Miao*" aria-label="Caibo Ning, Linyun Fan, Meng Jin, Wenji Wang, Zhiqiang Hu, Yimin Cai, Liangkai Chen, Zequn Lu, Ming Zhang, Can Chen, Yanmin Li, Fuwei Zhang, Wenzhuo Wang, Yizhuo Liu, Shuoni Chen, Yuan Jiang, Chunyi He, Zhuo Wang, Xu Chen, Hanting Li, Gaoyuan Li, Qianying Ma, Hui Geng, Wen Tian, Heng Zhang, Bo Liu, Qing Xia, Xiaojun Yang, Zhongchun Liu, Bin Li, Ying Zhu, Xiangpan Li, Shaoting Zhang*, Jianbo Tian*, Xiaoping Miao*"><span class="publication-author">Caibo Ning</span>, <span class="publication-author">Linyun Fan</span>, …, <span class="publication-author">Bo Liu</span>, <span class="publication-author"><strong>Qing Xia</strong></span>, …, <span class="publication-author">Shaoting Zhang<sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Jianbo Tian<sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Xiaoping Miao<sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span></p>
@@ -631,7 +492,7 @@
         </div>
       </li>
 <li class="publication-item">
-        <figure class="publication-figure"><a href="https://ieeexplore.ieee.org/document/9328801" aria-label="View Few-Shot Learning by a Cascaded Framework With Shape-Constrained Pseudo Label Assessment for Whole Heart Segmentation on the publisher website"><img loading="lazy" fetchpriority="low" src="./images/publications/whole-heart-segmentation.webp?v=6a6c5d1c60aa" width="436" height="236" alt="Few-shot whole-heart segmentation framework with initial mean-teacher learning, two self-training stages, and shape-constrained pseudo-label assessment."></a></figure>
+        <figure class="publication-figure"><a href="https://ieeexplore.ieee.org/document/9328801" aria-label="View Few-Shot Learning by a Cascaded Framework With Shape-Constrained Pseudo Label Assessment for Whole Heart Segmentation on the publisher website"><img loading="lazy" decoding="sync" fetchpriority="low" src="./images/publications/whole-heart-segmentation.webp?v=6a6c5d1c60aa" width="436" height="236" alt="Few-shot whole-heart segmentation framework with initial mean-teacher learning, two self-training stages, and shape-constrained pseudo-label assessment."></a></figure>
         <div class="publication-copy">
           <h3><a href="https://ieeexplore.ieee.org/document/9328801" title="Few-Shot Learning by a Cascaded Framework With Shape-Constrained Pseudo Label Assessment for Whole Heart Segmentation">Few-Shot Learning by a Cascaded Framework With Shape-Constrained Pseudo Label Assessment for Whole Heart Segmentation</a></h3>
           <p class="publication-authors" title="Wenji Wang, Qing Xia*, Zhiqiang Hu, Zhennan Yan, Zhuowei Li, Yang Wu, Ning Huang, Yue Gao, Dimitris Metaxas, Shaoting Zhang" aria-label="Wenji Wang, Qing Xia*, Zhiqiang Hu, Zhennan Yan, Zhuowei Li, Yang Wu, Ning Huang, Yue Gao, Dimitris Metaxas, Shaoting Zhang"><span class="publication-author">Wenji Wang</span>, <span class="publication-author"><strong>Qing Xia</strong><sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Zhiqiang Hu</span>, …, <span class="publication-author">Yue Gao</span>, <span class="publication-author">Dimitris Metaxas</span>, <span class="publication-author">Shaoting Zhang</span></p>
@@ -646,9 +507,5 @@
 <p style="margin-top:4px;margin-bottom:0;text-align:right;font-size:13px;color:var(--muted-color, #666);">Last updated: 2026-12-05</p>
 
     </div>
-    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme" aria-pressed="false" hidden>
-      <svg class="theme-toggle-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.5 13A8.5 8.5 0 0 1 11 3.5 8.5 8.5 0 1 0 20.5 13Z"/></svg>
-      <svg class="theme-toggle-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2V4M12 20V22M2 12H4M20 12H22M4.9 4.9L6.3 6.3M17.7 17.7L19.1 19.1M4.9 19.1L6.3 17.7M17.7 6.3L19.1 4.9"/></svg>
-    </button>
   </body>
 </html>

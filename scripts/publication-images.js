@@ -2,22 +2,15 @@
 (function () {
   "use strict";
 
-  // All figures carry a real src; the queue only promotes priority and warms
-  // below-the-fold copies. Kept URL lets a failed load be retried.
-  var records = Array.prototype.map.call(
-    document.querySelectorAll(".research-figure img, .publication-figure img[src]"),
+  // DOM order already puts research before papers; keep src only for retries.
+  var records = Array.from(
+    document.querySelectorAll(".research-figure img, .publication-figure img"),
     function (image) {
       return { image: image, figure: image.closest(".research-figure, .publication-figure"),
         panel: image.closest(".research-item"), source: image.getAttribute("src"),
         state: "pending", attempts: 0, urgent: false };
     }
   );
-  // The first research figure is the lead image. It loads eagerly from HTML;
-  // the flag keeps it high priority if the queue ever touches it.
-  var lead = records.find(function (record) { return record.panel; });
-  if (lead) { lead.lead = true; }
-  var queue = records.filter(function (record) { return record.panel; })
-    .concat(records.filter(function (record) { return !record.panel; }));
   var connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
   var MAX_ACTIVE = 3;
   var ready = false;
@@ -33,10 +26,10 @@
   }
 
   function runQueue() {
-    if (document.hidden || connection && connection.saveData) { return; }
-    // A few background requests in parallel; explicit interactions bypass the queue.
+    if (document.hidden || connection && (connection.saveData ||
+        /^(slow-2g|2g|3g)$/.test(connection.effectiveType))) { return; }
     var next;
-    while (active < MAX_ACTIVE && (next = queue.find(function (record) {
+    while (active < MAX_ACTIVE && (next = records.find(function (record) {
       return record.state === "pending";
     }))) {
       start(next, false);
@@ -46,21 +39,22 @@
   function schedule() {
     if (!ready || scheduled || document.hidden) { return; }
     scheduled = true;
+    function run() { scheduled = false; runQueue(); }
     if (typeof window.requestIdleCallback === "function") {
-      // Short cap: a busy main thread must not stall the tail of the queue.
-      window.requestIdleCallback(function () { scheduled = false; runQueue(); }, { timeout: 300 });
+      window.requestIdleCallback(run, { timeout: 300 });
     } else {
-      window.setTimeout(function () { scheduled = false; runQueue(); }, 150);
+      window.setTimeout(run, 150);
     }
   }
 
   function start(record, urgent) {
     var image = record.image;
+    var inView = visible(record);
     if (urgent) {
       record.urgent = true;
       image.fetchPriority = "high";
     }
-    image.decoding = visible(record) ? "sync" : "auto";
+    if (inView) { image.decoding = "sync"; }
     // Cached images keep their URL and can paint without a reveal step.
     if (image.complete && image.naturalWidth > 0) {
       if (record.state !== "loading") { record.state = "loaded"; }
@@ -70,33 +64,24 @@
     record.state = "loading";
     record.attempts += 1;
     active += 1;
-    image.classList.remove("is-error");
     record.figure.classList.remove("image-error");
-    // The lead figure stays high even below the fold; other background copies
-    // are demoted, visible images keep the browser's default priority.
-    if (record.urgent || record.lead) { image.fetchPriority = "high"; }
-    else if (!visible(record)) { image.fetchPriority = "low"; }
+    // Preserve high priority from HTML and explicit interactions.
+    if (image.fetchPriority !== "high" && !inView) { image.fetchPriority = "low"; }
 
-    function finish(success) {
+    function finish(event) {
+      image.removeEventListener("load", finish);
+      image.removeEventListener("error", finish);
+      var success = event.type === "load";
       record.state = success ? "loaded" : "error";
       active -= 1;
-      image.classList.toggle("is-error", !success);
       record.figure.classList.toggle("image-error", !success);
       if (!success && record.urgent && record.attempts < 2) {
         window.setTimeout(function () { start(record, true); }, 1000);
       }
       schedule();
     }
-    function loaded() {
-      image.removeEventListener("error", failed);
-      finish(true);
-    }
-    function failed() {
-      image.removeEventListener("load", loaded);
-      finish(false);
-    }
-    image.addEventListener("load", loaded, { once: true });
-    image.addEventListener("error", failed, { once: true });
+    image.addEventListener("load", finish);
+    image.addEventListener("error", finish);
     // Attach listeners before promoting lazy loading; reset native src only on retry.
     image.loading = "eager";
     if (record.attempts > 1 || image.complete && !image.naturalWidth) {
@@ -115,40 +100,58 @@
   };
 
   // Visible native images participate in first paint without raising network priority.
+  var firstScreen = Array.from(document.querySelectorAll(".profile-portrait, .profile-link-icon"));
   records.forEach(function (record) {
     if (visible(record)) {
       record.image.decoding = "sync";
       record.image.loading = "eager";
     }
+    if (record.image.loading !== "lazy") { firstScreen.push(record.image); }
   });
 
+  function loadVisible() {
+    records.forEach(function (record) {
+      if (visible(record)) { start(record, true); }
+    });
+  }
   function checkViewport() {
     if (scrollFrame !== null) { return; }
     scrollFrame = window.requestAnimationFrame(function () {
       scrollFrame = null;
-      records.forEach(function (record) {
-        if (visible(record)) { start(record, true); }
-      });
+      loadVisible();
     });
   }
   window.addEventListener("scroll", checkViewport, { passive: true });
   window.addEventListener("resize", checkViewport);
+  // Reload/back-forward scroll restoration can happen after initialization.
+  window.addEventListener("pageshow", loadVisible);
+  window.addEventListener("pagehide", function () {
+    try {
+      window.sessionStorage.setItem("qing-xia-visible-papers", JSON.stringify(
+        records.filter(function (record) { return !record.panel && visible(record); })
+          .map(function (record) { return record.source; })
+      ));
+    } catch (error) {}
+  });
 
-  function afterFirstScreen() {
-    window.requestAnimationFrame(function () {
-      window.requestAnimationFrame(function () {
-        ready = true;
-        schedule();
-      });
+  function waitForImage(image) {
+    return new Promise(function (resolve) {
+      if (image.complete) { resolve(); return; }
+      function finish() {
+        image.removeEventListener("load", finish);
+        image.removeEventListener("error", finish);
+        resolve();
+      }
+      image.addEventListener("load", finish);
+      image.addEventListener("error", finish);
     });
   }
-  // Deferred scripts already run after parsing. Waiting for window.load here
-  // would make the queue wait for every below-the-fold publication image.
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", afterFirstScreen, { once: true });
-  } else {
-    afterFirstScreen();
-  }
+  // Wait for profile images, the eager lead, and visible figures, not window.load
+  // (which can include native lazy images). Errors also release the queue.
+  Promise.all(firstScreen.map(waitForImage)).then(function () {
+    ready = true;
+    schedule();
+  });
 
   document.addEventListener("visibilitychange", schedule);
   if (connection && connection.addEventListener) { connection.addEventListener("change", schedule); }

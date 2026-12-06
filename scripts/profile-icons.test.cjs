@@ -5,8 +5,8 @@ const path = require("node:path");
 const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-const theme = html.match(/<script>\n\/\* Inlined from scripts\/theme\.js[\s\S]*?\n<\/script>/)[0]
-  .replace(/^<script>\n[\s\S]*?\*\/\n/, "").replace(/<\/script>$/, "");
+const themeInit = html.match(/<script id="theme-init">([\s\S]*?)<\/script>/)[1];
+const theme = fs.readFileSync(path.join(__dirname, "theme.js"), "utf8");
 const css = fs.readFileSync(path.join(root, "styles/main.css"), "utf8") +
   fs.readFileSync(path.join(root, "styles/dark.css"), "utf8");
 const row = html.match(/<p class="profile-links">([\s\S]*?)<\/p>/)[1];
@@ -28,13 +28,13 @@ function environment(systemDark = false, store = { value: null }, blocked = fals
     getAttribute: name => attrs[name] ?? null,
     classList: { add() {}, remove() {} }
   };
-  const button = events({ hidden: true, setAttribute() {} });
+  const buttonAttrs = {};
+  const button = events({ disabled: true, setAttribute: (key, value) => { buttonAttrs[key] = value; } });
   const sheet = { media: "", sheet: {} };
-  const document = events({ documentElement: rootElement, readyState: "loading",
-    querySelectorAll: () => parsed ? [] : [],
+  const document = { documentElement: rootElement,
     querySelector: () => ({ setAttribute() {} }),
     getElementById: id => id === "dark-theme-styles" ? sheet : (parsed ? button : null)
-  });
+  };
   const window = events({
     matchMedia: query => query.includes("color-scheme") ? system : { matches: true },
     localStorage: {
@@ -42,10 +42,13 @@ function environment(systemDark = false, store = { value: null }, blocked = fals
       setItem(key, value) { storageCalls++; if (blocked) throw new Error("Storage unavailable"); store.value = value; }
     }
   });
-  vm.runInNewContext(theme, { document, window });
+  vm.runInNewContext(themeInit, { document, window });
   const firstTheme = attrs["data-theme"];
   parsed = true;
-  document.emit("DOMContentLoaded");
+  assert.equal(button.disabled, true);
+  vm.runInNewContext(theme, { document, window });
+  assert.equal(button.disabled, false);
+  assert.equal(buttonAttrs["aria-pressed"], String(firstTheme === "dark"));
   return { rootElement, button, sheet, firstTheme,
     selected: () => attrs["data-theme"], storageCalls: () => storageCalls,
     systemChange(dark) { system.matches = dark; system.emit("change"); },
@@ -56,6 +59,10 @@ function environment(systemDark = false, store = { value: null }, blocked = fals
   };
 }
 function run() {
+  const buttonTag = html.match(/<button class="theme-toggle"[^>]*>/)[0];
+  assert.ok(!/\bhidden\b/.test(buttonTag));
+  assert.ok(/\bdisabled\b/.test(buttonTag));
+  assert.ok(html.indexOf(buttonTag) < html.indexOf('<div class="wrapper">'));
   // All nine icons are real, high-priority images so they download together.
   const icons = [...row.matchAll(/<img\b[^>]*class="profile-link-icon[^"]*"[^>]*>/g)].map(([tag]) => tag);
   assert.equal(icons.length, 9);

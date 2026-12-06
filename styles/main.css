@@ -70,8 +70,8 @@ button::-moz-focus-inner {
 }
 
 body {
-  padding: 20px 0 20px 0px;
-  margin: 0px;
+  padding: 20px 0;
+  margin: 0;
   font: 16px/1.5 var(--font-serif);
   color: #f0e7d5;
   background: #f0f0f0;
@@ -120,9 +120,9 @@ strong {
   width: 100%;
   max-width: 900px;
   min-width: 0;
-  margin: auto auto;
+  margin: auto;
   position: relative;
-  padding: 20px 20px;
+  padding: 20px;
   color: #000000;
   background-color: #ffffff;
 }
@@ -198,10 +198,6 @@ html[data-theme="dark"] .profile-link-icon.theme-light-icon {
 
 html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
   display: block;
-}
-
-.profile-link-icon.is-error {
-  visibility: hidden;
 }
 
 .subwrapper {
@@ -451,7 +447,8 @@ html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
   background: transparent;
 }
 
-.research-figure img.is-error {
+.research-figure.image-error img,
+.publication-figure.image-error img {
   visibility: hidden;
 }
 
@@ -620,10 +617,6 @@ hr {
   object-fit: contain;
   background: #fff;
 }
-/* Native lazy images can paint directly from cache, without a scripted reveal. */
-.publication-figure img.is-error {
-  visibility: hidden;
-}
 
 .publication-copy {
   min-width: 0;
@@ -710,7 +703,7 @@ hr {
   bottom: max(16px, env(safe-area-inset-bottom));
   z-index: 100;
   box-sizing: border-box;
-  display: grid;
+  display: none;
   place-items: center;
   width: 44px;
   height: 44px;
@@ -723,15 +716,14 @@ hr {
   cursor: pointer;
   touch-action: manipulation;
 }
-.theme-toggle[hidden] { display: none; }
+@media screen {
+  html[data-theme] .theme-toggle { display: grid; }
+}
 .theme-toggle svg { grid-area: 1 / 1; width: 22px; height: 22px; }
 .theme-toggle:hover { background: #eff4f8; }
 .theme-toggle:focus-visible { outline: 2px solid #3677a9; outline-offset: 3px; }
 @media screen and (prefers-reduced-motion: no-preference) {
   .theme-toggle { transition: background-color 180ms ease, border-color 180ms ease; }
-}
-@media print {
-  .theme-toggle { display: none; }
 }
 
 /* Crossfade a single page snapshot so inherited text and backgrounds share one timeline. */
