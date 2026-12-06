@@ -12,8 +12,8 @@
         state: "pending", attempts: 0, urgent: false };
     }
   );
-  // The first research figure is the lead image; it always warms first and
-  // keeps high priority even when it sits below the fold.
+  // The first research figure is the lead image. It loads eagerly from HTML;
+  // the flag keeps it high priority if the queue ever touches it.
   var lead = records.find(function (record) { return record.panel; });
   if (lead) { lead.lead = true; }
   var queue = records.filter(function (record) { return record.panel; })
@@ -51,14 +51,6 @@
     } else {
       window.setTimeout(function () { scheduled = false; runQueue(); }, 150);
     }
-  }
-
-  // Warm the lead research figure right after first paint. Native lazy
-  // publication images begin as soon as the reader reaches them, so the
-  // transparent (non-progressive) lead must start first to paint in time.
-  function warmLead() {
-    if (document.hidden || connection && connection.saveData) { return; }
-    if (lead && lead.state === "pending") { start(lead, false); }
   }
 
   function start(record, urgent) {
@@ -145,7 +137,6 @@
     window.requestAnimationFrame(function () {
       window.requestAnimationFrame(function () {
         ready = true;
-        warmLead();
         schedule();
       });
     });

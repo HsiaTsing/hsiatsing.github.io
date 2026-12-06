@@ -201,10 +201,9 @@ async function run() {
   assert.equal(restoredPaper.decoding, "sync");
   assert.equal(restoredPaper.fetchPriority, "high");
   assert.equal(restoredPaper.srcAssignments, 0);
-  // The lead figure warms immediately after first paint even when scroll
-  // position is restored; it is the only early request here.
-  assert.equal(restored.requests.length, 1);
-  assert.equal(restored.requests[0].container.className, "research-figure");
+  // The lead figure loads eagerly from HTML, so the queue issues no requests
+  // here — everything else is cached.
+  assert.equal(restored.requests.length, 0);
 
   const css = fs.readFileSync(path.join(root, "styles/main.css"), "utf8");
   assert.ok(!css.includes("publication-fade"));
