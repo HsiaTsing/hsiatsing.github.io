@@ -12,7 +12,6 @@
   .selected-publications-heading h2 { color: #e6edf3; }
   a, .news-toggle { color: #93c4ec; }
   a:hover, .publication-copy h3 a:hover { color: #c4e2fa; }
-  .recruiting { color: #ffaaa5; }
   .research-copy .research-topics, .all-publications,
   .publication-authors, .publication-source, .publication-keywords {
     color: var(--muted-color);
