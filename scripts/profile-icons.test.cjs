@@ -76,6 +76,8 @@ function environment({ systemDark = false, saved = null, idle = true } = {}) {
 
 function run() {
   assert.match(html, /class="profile-portrait"[^>]*fetchpriority="high"/);
+  const portrait = html.match(/class="profile-portrait"[^>]*src="([^"]+)"/)[1];
+  assert.ok(html.includes('rel="preload" as="image" href="' + portrait + '" fetchpriority="high"'));
   assert.ok(row.includes("<noscript>"));
   const fallback = [...row.matchAll(/<noscript>([\s\S]*?)<\/noscript>/g)]
     .flatMap(([, content]) => [...content.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)]);
@@ -109,6 +111,21 @@ function run() {
   const early = environment();
   early.switchTo("dark");
   assert.equal(early.requests.length, 9);
+  // With the unified loader present, theme.js must not independently warm the
+  // spare images. A theme switch delegates its three visible targets instead.
+  const controlled = environment();
+  const delegated = [];
+  controlled.window.siteImages = { load(image, urgent) {
+    delegated.push({ image, urgent });
+    return true;
+  } };
+  controlled.warm();
+  assert.equal(controlled.requests.length, 6);
+  assert.equal(delegated.length, 0);
+  controlled.switchTo("dark");
+  assert.equal(delegated.length, 3);
+  assert.ok(delegated.every(call => call.urgent === true));
+  assert.equal(controlled.requests.length, 6);
   assert.ok(early.requests.slice(6).every(request => request.priority === "high"));
   early.window.emit("load");
   while (early.idles.length) early.idles.shift()();

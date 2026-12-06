@@ -8,12 +8,12 @@
 	<meta name="description" content="Qing Xia is an associate professor at Beihang University working on computer graphics, medical image computing, and artificial intelligence.">
 	<link rel="icon" href="./images/site-icon.jpg?v=6f2d9c87200f" sizes="32x32">
 	<link rel="apple-touch-icon" href="./images/site-icon.jpg?v=6f2d9c87200f">
+    <link rel="preload" as="image" href="./images/profile-qing-xia.webp?v=3fe95c463839" fetchpriority="high">
     <script>
       (function () {
         // Reserve the tab layout immediately without hiding visible content.
         var root = document.documentElement;
-        // Start only the three theme-specific icons that are currently visible.
-        // The other three get their src after the first screen finishes.
+        // Visible icons start immediately; the shared queue handles spare icons.
         window.loadProfileIcons = function (theme, warmAll) {
           theme = theme || root.getAttribute("data-theme") ||
             (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
@@ -24,6 +24,7 @@
               var active = image.classList.contains("profile-link-icon-dark") === dark;
               image.fetchPriority = active ? "high" : "low";
               if (!active && !warmAll) { return; }
+              if (window.siteImages && window.siteImages.load(image, active)) { return; }
               var source = image.getAttribute("data-icon-src");
               if (image.getAttribute("src") !== source) { image.src = source; }
             }
@@ -53,13 +54,13 @@
     </script>
     <noscript><style>.profile-links noscript { display: contents; }</style></noscript>
     <link rel="preload" href="fonts/noto-serif-sc-name-bold.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="styles/main.css?v=293706901b6a">
+    <link rel="stylesheet" href="styles/main.css?v=40c95336c2b3">
     <link id="dark-theme-styles" rel="stylesheet" href="styles/dark.css?v=bd50e928fde1" media="screen and (prefers-color-scheme: dark)">
-    <script src="scripts/theme.js?v=ab3862829526"></script>
+    <script src="scripts/theme.js?v=47161f0cbe0b"></script>
     <script src="scripts/orientation-transition.js?v=e99e4ee1c50a" defer></script>
     <script src="scripts/news.js?v=971128b89b27" defer></script>
-    <script src="scripts/publication-images.js?v=daaa65f1e0f0" defer></script>
-    <script src="scripts/research-tabs.js?v=d8bbd051fcd6" defer blocking="render"></script>
+    <script src="scripts/publication-images.js?v=d394aedb2970" defer></script>
+    <script src="scripts/research-tabs.js?v=41db7e847c84" defer blocking="render"></script>
   </head>
   <body>
     <div class="wrapper">
@@ -131,7 +132,7 @@
 <div class="research-panels">
 <article class="research-item" id="panel-medical-imaging" role="tabpanel" aria-labelledby="tab-medical-imaging" tabindex="0">
   <div class="research-figure">
-    <img src="./images/research/medical-imaging.webp?v=c0a6be0f461f" width="480" height="480" alt="Three overlapping chest X-ray films showing the ribs, lungs, spine and cardiac silhouette." loading="eager" fetchpriority="high">
+    <img src="./images/research/medical-imaging.webp?v=c0a6be0f461f" width="480" height="480" alt="Three overlapping chest X-ray films showing the ribs, lungs, spine and cardiac silhouette." decoding="sync" loading="lazy" fetchpriority="low">
   </div>
   <div class="research-copy">
     <h3>Medical Image Analysis</h3>
@@ -197,7 +198,7 @@
 <!-- Papers are ordered newest first, independently of the research tabs. Journal years follow final issues. -->
 <ol class="publication-list">
 <li class="publication-item">
-        <figure class="publication-figure"><a href="https://arxiv.org/abs/2611.01536" aria-label="View CUFormer: Modality-Aware CT-Ultrasound Point Cloud Registration for Orthopedic Navigation on arXiv"><img loading="lazy" decoding="async" src="./images/publications/cuformer.webp?v=506a08c7f6d4" width="436" height="236" alt="CUFormer pipeline with modality-aware features, visibility-guided correspondences, and rigid registration."></a></figure>
+        <figure class="publication-figure"><a href="https://arxiv.org/abs/2611.01536" aria-label="View CUFormer: Modality-Aware CT-Ultrasound Point Cloud Registration for Orthopedic Navigation on arXiv"><img loading="lazy" decoding="auto" fetchpriority="low" src="./images/publications/cuformer.webp?v=506a08c7f6d4" width="436" height="236" alt="CUFormer pipeline with modality-aware features, visibility-guided correspondences, and rigid registration."></a></figure>
         <div class="publication-copy">
           <h3><a href="https://arxiv.org/abs/2611.01536" title="CUFormer: Modality-Aware CT-Ultrasound Point Cloud Registration for Orthopedic Navigation">CUFormer: Modality-Aware CT-Ultrasound Point Cloud Registration for Orthopedic Navigation</a></h3>
           <p class="publication-authors" title="Lixing Tan, Hongye Hao, Tianrun Gu, Qing Xia*, Yuting Guo, Shuai Li, Aimin Hao" aria-label="Lixing Tan, Hongye Hao, Tianrun Gu, Qing Xia*, Yuting Guo, Shuai Li, Aimin Hao"><span class="publication-author">Lixing Tan</span>, <span class="publication-author">Hongye Hao</span>, <span class="publication-author">Tianrun Gu</span>, <span class="publication-author"><strong>Qing Xia</strong><sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Yuting Guo</span>, <span class="publication-author">Shuai Li</span>, <span class="publication-author">Aimin Hao</span></p>
@@ -206,7 +207,7 @@
         </div>
       </li>
 <li class="publication-item">
-        <figure class="publication-figure"><a href="https://arxiv.org/abs/2611.01541" aria-label="View MoPort: A View-Aware 2D Interface for Motion Language Models on arXiv"><img loading="lazy" decoding="async" src="./images/publications/moport.webp?v=209da1044f95" width="436" height="236" alt="MoPort framework showing paired view alignment, camera-modulated encoding, and plug-and-play inference."></a></figure>
+        <figure class="publication-figure"><a href="https://arxiv.org/abs/2611.01541" aria-label="View MoPort: A View-Aware 2D Interface for Motion Language Models on arXiv"><img loading="lazy" decoding="auto" fetchpriority="low" src="./images/publications/moport.webp?v=209da1044f95" width="436" height="236" alt="MoPort framework showing paired view alignment, camera-modulated encoding, and plug-and-play inference."></a></figure>
         <div class="publication-copy">
           <h3><a href="https://arxiv.org/abs/2611.01541" title="MoPort: A View-Aware 2D Interface for Motion Language Models">MoPort: A View-Aware 2D Interface for Motion Language Models</a></h3>
           <p class="publication-authors" title="Lixing Tan, Qing Xia*, Yuting Guo, Shuai Li, Aimin Hao" aria-label="Lixing Tan, Qing Xia*, Yuting Guo, Shuai Li, Aimin Hao"><span class="publication-author">Lixing Tan</span>, <span class="publication-author"><strong>Qing Xia</strong><sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Yuting Guo</span>, <span class="publication-author">Shuai Li</span>, <span class="publication-author">Aimin Hao</span></p>
@@ -215,7 +216,7 @@
         </div>
       </li>
 <li class="publication-item">
-        <figure class="publication-figure"><a href="https://arxiv.org/abs/2609.32462" aria-label="View Can Motion-Language Models Ground Structure? STRIDE for Evaluating the Evaluators on arXiv"><img loading="lazy" decoding="async" src="./images/publications/stride.webp?v=67e1569c9ec8" width="436" height="236" alt="STRIDE examples comparing temporal order, mirror reflection, and action identity in three motion sequences and their captions."></a></figure>
+        <figure class="publication-figure"><a href="https://arxiv.org/abs/2609.32462" aria-label="View Can Motion-Language Models Ground Structure? STRIDE for Evaluating the Evaluators on arXiv"><img loading="lazy" decoding="auto" fetchpriority="low" src="./images/publications/stride.webp?v=67e1569c9ec8" width="436" height="236" alt="STRIDE examples comparing temporal order, mirror reflection, and action identity in three motion sequences and their captions."></a></figure>
         <div class="publication-copy">
           <h3><a href="https://arxiv.org/abs/2609.32462" title="Can Motion-Language Models Ground Structure? STRIDE for Evaluating the Evaluators">Can Motion-Language Models Ground Structure? STRIDE for Evaluating the Evaluators</a></h3>
           <p class="publication-authors" title="Lixing Tan, Qing Xia*, Yuting Guo, Shuai Li, Aimin Hao" aria-label="Lixing Tan, Qing Xia*, Yuting Guo, Shuai Li, Aimin Hao"><span class="publication-author">Lixing Tan</span>, <span class="publication-author"><strong>Qing Xia</strong><sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Yuting Guo</span>, <span class="publication-author">Shuai Li</span>, <span class="publication-author">Aimin Hao</span></p>
@@ -224,7 +225,7 @@
         </div>
       </li>
 <li class="publication-item">
-        <figure class="publication-figure"><a href="https://arxiv.org/abs/2609.32460" aria-label="View REMEDY: How Far Is Video Generation from Medical Education World Models? on arXiv"><img loading="lazy" decoding="async" src="./images/publications/remedy.webp?v=a6eb21010e61" width="436" height="236" alt="REMEDY benchmark overview showing clinical demonstration scenarios, video generation, and evaluation of clinical actions and video quality."></a></figure>
+        <figure class="publication-figure"><a href="https://arxiv.org/abs/2609.32460" aria-label="View REMEDY: How Far Is Video Generation from Medical Education World Models? on arXiv"><img loading="lazy" decoding="auto" fetchpriority="low" src="./images/publications/remedy.webp?v=a6eb21010e61" width="436" height="236" alt="REMEDY benchmark overview showing clinical demonstration scenarios, video generation, and evaluation of clinical actions and video quality."></a></figure>
         <div class="publication-copy">
           <h3><a href="https://arxiv.org/abs/2609.32460" title="REMEDY: How Far Is Video Generation from Medical Education World Models?">REMEDY: How Far Is Video Generation from Medical Education World Models?</a></h3>
           <p class="publication-authors" title="Lixing Tan, Yanghao Zhou, Qing Xia*, Yuting Guo, Shuai Li, Aimin Hao" aria-label="Lixing Tan, Yanghao Zhou, Qing Xia*, Yuting Guo, Shuai Li, Aimin Hao"><span class="publication-author">Lixing Tan</span>, <span class="publication-author">Yanghao Zhou</span>, <span class="publication-author"><strong>Qing Xia</strong><sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Yuting Guo</span>, <span class="publication-author">Shuai Li</span>, <span class="publication-author">Aimin Hao</span></p>
@@ -233,7 +234,7 @@
         </div>
       </li>
 <li class="publication-item">
-        <figure class="publication-figure"><a href="https://ieeexplore.ieee.org/document/10797672" aria-label="View Slice2Mesh: 3D Surface Reconstruction From Sparse Slices of Images for the Left Ventricle on the publisher website"><img loading="lazy" decoding="async" src="./images/publications/slice2mesh.webp?v=c18d29c7bf43" width="436" height="236" alt="Slice2Mesh architecture showing sparse MRI inputs, feature sampling, and iterative deformation of a left-ventricular template mesh."></a></figure>
+        <figure class="publication-figure"><a href="https://ieeexplore.ieee.org/document/10797672" aria-label="View Slice2Mesh: 3D Surface Reconstruction From Sparse Slices of Images for the Left Ventricle on the publisher website"><img loading="lazy" decoding="auto" fetchpriority="low" src="./images/publications/slice2mesh.webp?v=c18d29c7bf43" width="436" height="236" alt="Slice2Mesh architecture showing sparse MRI inputs, feature sampling, and iterative deformation of a left-ventricular template mesh."></a></figure>
         <div class="publication-copy">
           <h3><a href="https://ieeexplore.ieee.org/document/10797672" title="Slice2Mesh: 3D Surface Reconstruction From Sparse Slices of Images for the Left Ventricle">Slice2Mesh: 3D Surface Reconstruction From Sparse Slices of Images for the Left Ventricle</a></h3>
           <p class="publication-authors" title="Jia Xiao, Wen Zheng, Wenji Wang, Qing Xia*, Zhennan Yan, Qian Guo, Xiao Wang*, Shaoping Nie*, Shaoting Zhang" aria-label="Jia Xiao, Wen Zheng, Wenji Wang, Qing Xia*, Zhennan Yan, Qian Guo, Xiao Wang*, Shaoping Nie*, Shaoting Zhang"><span class="publication-author">Jia Xiao</span>, <span class="publication-author">Wen Zheng</span>, <span class="publication-author">Wenji Wang</span>, <span class="publication-author"><strong>Qing Xia</strong><sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, …, <span class="publication-author">Xiao Wang<sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Shaoping Nie<sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Shaoting Zhang</span></p>
@@ -242,7 +243,7 @@
         </div>
       </li>
 <li class="publication-item">
-        <figure class="publication-figure"><a href="https://ieeexplore.ieee.org/document/10614624" aria-label="View Segmentation and Vascular Vectorization for Coronary Artery by Geometry-Based Cascaded Neural Network on the publisher website"><img loading="lazy" decoding="async" src="./images/publications/coronary-vectorization.webp?v=0e1e0f16f564" width="436" height="236" alt="Geometry-based cascaded network with mesh deformation segmentation followed by mesh refinement segmentation."></a></figure>
+        <figure class="publication-figure"><a href="https://ieeexplore.ieee.org/document/10614624" aria-label="View Segmentation and Vascular Vectorization for Coronary Artery by Geometry-Based Cascaded Neural Network on the publisher website"><img loading="lazy" decoding="auto" fetchpriority="low" src="./images/publications/coronary-vectorization.webp?v=0e1e0f16f564" width="436" height="236" alt="Geometry-based cascaded network with mesh deformation segmentation followed by mesh refinement segmentation."></a></figure>
         <div class="publication-copy">
           <h3><a href="https://ieeexplore.ieee.org/document/10614624" title="Segmentation and Vascular Vectorization for Coronary Artery by Geometry-Based Cascaded Neural Network">Segmentation and Vascular Vectorization for Coronary Artery by Geometry-Based Cascaded Neural Network</a></h3>
           <p class="publication-authors" title="Xiaoyu Yang, Lijian Xu*, Simon Yu, Qing Xia, Hongsheng Li, Shaoting Zhang" aria-label="Xiaoyu Yang, Lijian Xu*, Simon Yu, Qing Xia, Hongsheng Li, Shaoting Zhang"><span class="publication-author">Xiaoyu Yang</span>, <span class="publication-author">Lijian Xu<sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Simon Yu</span>, <span class="publication-author"><strong>Qing Xia</strong></span>, <span class="publication-author">Hongsheng Li</span>, <span class="publication-author">Shaoting Zhang</span></p>
@@ -251,7 +252,7 @@
         </div>
       </li>
 <li class="publication-item">
-        <figure class="publication-figure"><a href="https://www.sciencedirect.com/science/article/pii/S1361841523002591" aria-label="View AVDNet: Joint Coronary Artery and Vein Segmentation With Topological Consistency on the publisher website"><img loading="lazy" decoding="async" src="./images/publications/avdnet.webp?v=b86f153ac4b6" width="436" height="236" alt="Three original Figure 1 panels stacked on the left: enlarged coronary anatomy, an easy case, and a hard case; the complete AVDNet two-stage workflow remains on the right."></a></figure>
+        <figure class="publication-figure"><a href="https://www.sciencedirect.com/science/article/pii/S1361841523002591" aria-label="View AVDNet: Joint Coronary Artery and Vein Segmentation With Topological Consistency on the publisher website"><img loading="lazy" decoding="auto" fetchpriority="low" src="./images/publications/avdnet.webp?v=b86f153ac4b6" width="436" height="236" alt="Three original Figure 1 panels stacked on the left: enlarged coronary anatomy, an easy case, and a hard case; the complete AVDNet two-stage workflow remains on the right."></a></figure>
         <div class="publication-copy">
           <h3><a href="https://www.sciencedirect.com/science/article/pii/S1361841523002591" title="AVDNet: Joint Coronary Artery and Vein Segmentation With Topological Consistency">AVDNet: Joint Coronary Artery and Vein Segmentation With Topological Consistency</a></h3>
           <p class="publication-authors" title="Wenji Wang, Qing Xia*, Zhennan Yan, Zhiqiang Hu, Yinan Chen, Wen Zheng, Xiao Wang, Shaoping Nie, Dimitris Metaxas, Shaoting Zhang" aria-label="Wenji Wang, Qing Xia*, Zhennan Yan, Zhiqiang Hu, Yinan Chen, Wen Zheng, Xiao Wang, Shaoping Nie, Dimitris Metaxas, Shaoting Zhang"><span class="publication-author">Wenji Wang</span>, <span class="publication-author"><strong>Qing Xia</strong><sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Zhennan Yan</span>, …, <span class="publication-author">Shaoping Nie</span>, <span class="publication-author">Dimitris Metaxas</span>, <span class="publication-author">Shaoting Zhang</span></p>
@@ -261,7 +262,7 @@
       </li>
 <li class="publication-item">
         <!-- Figure adapted from Ning et al., Nature Communications 14:7900 (2023), https://www.nature.com/articles/s41467-023-43771-5 ; CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ -->
-        <figure class="publication-figure"><a href="https://www.nature.com/articles/s41467-023-43771-5" aria-label="View Genome-Wide Association Analysis of Left Ventricular Imaging-Derived Phenotypes Identifies 72 Risk Loci and Yields Genetic Insights Into Hypertrophic Cardiomyopathy on the publisher website"><img loading="lazy" decoding="async" src="./images/publications/left-ventricular-gwas.webp?v=8dea21e87f13" width="436" height="236" alt="Myocardial segmentation and measurement workflow from cardiac MRI to regional left-ventricular wall-thickness phenotypes."></a></figure>
+        <figure class="publication-figure"><a href="https://www.nature.com/articles/s41467-023-43771-5" aria-label="View Genome-Wide Association Analysis of Left Ventricular Imaging-Derived Phenotypes Identifies 72 Risk Loci and Yields Genetic Insights Into Hypertrophic Cardiomyopathy on the publisher website"><img loading="lazy" decoding="auto" fetchpriority="low" src="./images/publications/left-ventricular-gwas.webp?v=8dea21e87f13" width="436" height="236" alt="Myocardial segmentation and measurement workflow from cardiac MRI to regional left-ventricular wall-thickness phenotypes."></a></figure>
         <div class="publication-copy">
           <h3><a href="https://www.nature.com/articles/s41467-023-43771-5" title="Genome-Wide Association Analysis of Left Ventricular Imaging-Derived Phenotypes Identifies 72 Risk Loci and Yields Genetic Insights Into Hypertrophic Cardiomyopathy">Genome-Wide Association Analysis of Left Ventricular Imaging-Derived Phenotypes Identifies 72 Risk Loci and Yields Genetic Insights Into Hypertrophic Cardiomyopathy</a></h3>
           <p class="publication-authors" title="Caibo Ning, Linyun Fan, Meng Jin, Wenji Wang, Zhiqiang Hu, Yimin Cai, Liangkai Chen, Zequn Lu, Ming Zhang, Can Chen, Yanmin Li, Fuwei Zhang, Wenzhuo Wang, Yizhuo Liu, Shuoni Chen, Yuan Jiang, Chunyi He, Zhuo Wang, Xu Chen, Hanting Li, Gaoyuan Li, Qianying Ma, Hui Geng, Wen Tian, Heng Zhang, Bo Liu, Qing Xia, Xiaojun Yang, Zhongchun Liu, Bin Li, Ying Zhu, Xiangpan Li, Shaoting Zhang*, Jianbo Tian*, Xiaoping Miao*" aria-label="Caibo Ning, Linyun Fan, Meng Jin, Wenji Wang, Zhiqiang Hu, Yimin Cai, Liangkai Chen, Zequn Lu, Ming Zhang, Can Chen, Yanmin Li, Fuwei Zhang, Wenzhuo Wang, Yizhuo Liu, Shuoni Chen, Yuan Jiang, Chunyi He, Zhuo Wang, Xu Chen, Hanting Li, Gaoyuan Li, Qianying Ma, Hui Geng, Wen Tian, Heng Zhang, Bo Liu, Qing Xia, Xiaojun Yang, Zhongchun Liu, Bin Li, Ying Zhu, Xiangpan Li, Shaoting Zhang*, Jianbo Tian*, Xiaoping Miao*"><span class="publication-author">Caibo Ning</span>, <span class="publication-author">Linyun Fan</span>, …, <span class="publication-author">Bo Liu</span>, <span class="publication-author"><strong>Qing Xia</strong></span>, …, <span class="publication-author">Shaoting Zhang<sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Jianbo Tian<sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Xiaoping Miao<sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span></p>
@@ -270,7 +271,7 @@
         </div>
       </li>
 <li class="publication-item">
-        <figure class="publication-figure"><a href="https://ieeexplore.ieee.org/document/9328801" aria-label="View Few-Shot Learning by a Cascaded Framework With Shape-Constrained Pseudo Label Assessment for Whole Heart Segmentation on the publisher website"><img loading="lazy" decoding="async" src="./images/publications/whole-heart-segmentation.webp?v=f98020c341d7" width="436" height="236" alt="Few-shot whole-heart segmentation framework with initial mean-teacher learning, two self-training stages, and shape-constrained pseudo-label assessment."></a></figure>
+        <figure class="publication-figure"><a href="https://ieeexplore.ieee.org/document/9328801" aria-label="View Few-Shot Learning by a Cascaded Framework With Shape-Constrained Pseudo Label Assessment for Whole Heart Segmentation on the publisher website"><img loading="lazy" decoding="auto" fetchpriority="low" src="./images/publications/whole-heart-segmentation.webp?v=f98020c341d7" width="436" height="236" alt="Few-shot whole-heart segmentation framework with initial mean-teacher learning, two self-training stages, and shape-constrained pseudo-label assessment."></a></figure>
         <div class="publication-copy">
           <h3><a href="https://ieeexplore.ieee.org/document/9328801" title="Few-Shot Learning by a Cascaded Framework With Shape-Constrained Pseudo Label Assessment for Whole Heart Segmentation">Few-Shot Learning by a Cascaded Framework With Shape-Constrained Pseudo Label Assessment for Whole Heart Segmentation</a></h3>
           <p class="publication-authors" title="Wenji Wang, Qing Xia*, Zhiqiang Hu, Zhennan Yan, Zhuowei Li, Yang Wu, Ning Huang, Yue Gao, Dimitris Metaxas, Shaoting Zhang" aria-label="Wenji Wang, Qing Xia*, Zhiqiang Hu, Zhennan Yan, Zhuowei Li, Yang Wu, Ning Huang, Yue Gao, Dimitris Metaxas, Shaoting Zhang"><span class="publication-author">Wenji Wang</span>, <span class="publication-author"><strong>Qing Xia</strong><sup class="corresponding-author" title="Corresponding author" aria-label="corresponding author">*</sup></span>, <span class="publication-author">Zhiqiang Hu</span>, …, <span class="publication-author">Yue Gao</span>, <span class="publication-author">Dimitris Metaxas</span>, <span class="publication-author">Shaoting Zhang</span></p>

@@ -139,16 +139,12 @@
     });
   }
 
-  function loadPanelImages(panel, priority) {
+  function loadPanelImages(panel, urgent) {
     Array.prototype.forEach.call(panel.querySelectorAll(".research-figure img"), function (image) {
-      if (window.siteImages && (image.hasAttribute("data-src") ||
-        image.classList.contains("is-loading") || image.classList.contains("is-error"))) {
-        window.siteImages.load(image);
+      if (window.siteImages && window.siteImages.load(image, urgent)) {
         return;
       }
-      if (priority) {
-        image.fetchPriority = priority;
-      }
+      if (urgent) { image.fetchPriority = "high"; }
       var source = image.getAttribute("data-src");
       if (!source) {
         return;
@@ -166,7 +162,7 @@
   }
 
   function selectTab(index, moveFocus) {
-    loadPanelImages(panels[index], "high");
+    loadPanelImages(panels[index], moveFocus);
     tabs.forEach(function (tab, tabIndex) {
       var selected = tabIndex === index;
       tab.setAttribute("aria-selected", String(selected));
@@ -179,10 +175,6 @@
 
     if (moveFocus) {
       tabs[index].focus({ preventScroll: true });
-    }
-
-    // Refresh the existing orientation animation's cached layout after switching.
-    if (moveFocus) {
       window.dispatchEvent(new Event("researchtabchange"));
     }
   }
@@ -197,7 +189,7 @@
     tab.appendChild(label);
 
     function warmTargetImage() {
-      loadPanelImages(panels[index], "high");
+      loadPanelImages(panels[index], true);
     }
     tab.addEventListener("pointerenter", warmTargetImage);
     tab.addEventListener("focus", warmTargetImage);
@@ -242,8 +234,9 @@
 
   // Printing shows every research area, including tabs the reader has not opened.
   window.addEventListener("beforeprint", function () {
+    if (window.siteImages) { return; }
     panels.forEach(function (panel) {
-      loadPanelImages(panel, "high");
+      loadPanelImages(panel, true);
     });
   });
 

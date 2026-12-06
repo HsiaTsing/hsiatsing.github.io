@@ -106,8 +106,13 @@
   applyTheme();
 
   function scheduleIconWarmup() {
+    if (window.siteImages || !window.loadProfileIcons) { return; }
     function warm() {
-      if (window.loadProfileIcons) { window.loadProfileIcons(selectedTheme(), true); }
+      // Normally the shared queue places spare icons before research images.
+      // Retain a fallback if that script failed to load.
+      if (!window.siteImages && window.loadProfileIcons) {
+        window.loadProfileIcons(selectedTheme(), true);
+      }
     }
     if (typeof window.requestIdleCallback === "function") {
       window.requestIdleCallback(warm, { timeout: 1500 });

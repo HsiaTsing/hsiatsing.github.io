@@ -6,7 +6,6 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const source = fs.readFileSync(path.join(__dirname, "publication-images.js"), "utf8");
-
 function events(target = {}) {
   const listeners = new Map();
   target.addEventListener = (name, callback, options) => {
@@ -22,174 +21,185 @@ function events(target = {}) {
   };
   return target;
 }
-
-function classList() {
-  const values = new Set();
+function classList(initial = "") {
+  const values = new Set(initial.split(" "));
   return { add: value => values.add(value), remove: value => values.delete(value),
     contains: value => values.has(value),
     toggle: (value, on) => on ? values.add(value) : values.delete(value) };
 }
-
-function environment({ cachedPapers = false, loadingPapers = false } = {}) {
+function environment({ cachedPapers = false, cachedResearch = false,
+  visibleContent = false, connection, idle = true } = {}) {
   const frames = [], idles = [], timers = [], requests = [];
-  // Use the actual wrapper tags/classes and image URLs in index.html. In
-  // particular, a research DIV must never match closest("figure").
-  const images = [...html.matchAll(/<(div|figure) class="(research-figure|publication-figure)">([\s\S]*?)<\/\1>/g)]
-    .flatMap(([, tag, className, content]) => {
-      const imageTag = content.match(/<img\b[^>]*>/)?.[0];
-      const url = imageTag?.match(/\b(data-src|src)="([^"]+)"/);
-      if (!url) return [];
-      if (className === "research-figure" && url[1] !== "data-src") return [];
-      if (className === "publication-figure") {
-        assert.match(imageTag, /\bloading="lazy"/);
-        assert.match(imageTag, /\bdecoding="async"/);
-        assert.ok(!content.includes("<noscript>"));
+  const row = html.match(/<p class="profile-links">([\s\S]*?)<\/p>/)[1]
+    .replace(/<noscript>[\s\S]*?<\/noscript>/g, "");
+  const fixtures = [...row.matchAll(/<img\b[^>]*data-icon-src[^>]*>/g)]
+    .map(([tag]) => ["p", "profile-links", tag]);
+  fixtures.push(...[...html.matchAll(/<(div|figure) class="(research-figure|publication-figure)">([\s\S]*?)<\/\1>/g)]
+    .map(([, tag, name, content]) => [tag, name, content.match(/<img\b[^>]*>/)[0]]));
+  let researchIndex = 0;
+  const images = fixtures.map(([tag, className, imageTag]) => {
+    const attrs = Object.fromEntries([...imageTag.matchAll(/([\w-]+)="([^"]*)"/g)]
+      .map(([, name, value]) => [name, value]));
+    const icon = className === "profile-links";
+    if (className === "publication-figure" || className === "research-figure" && attrs.src) {
+      assert.equal(attrs.loading, "lazy");
+      assert.equal(attrs.fetchpriority, "low");
+    }
+    const primary = icon && attrs.class.includes("profile-link-icon-light");
+    if (primary) attrs.src = attrs["data-icon-src"];
+    const url = attrs["data-icon-src"] || attrs["data-src"] || attrs.src;
+    assert.ok(fs.statSync(path.join(root, url.split("?")[0])).size > 0);
+    const cached = primary || (cachedPapers && className === "publication-figure") ||
+      (cachedResearch && className === "research-figure" && !!attrs.src);
+    const panel = className === "research-figure" ? { hidden: researchIndex++ > 0 } : null;
+    const container = { tag, className, classList: classList(),
+      rect: { top: visibleContent && attrs.src && !icon ? 100 : 2000,
+        bottom: 2124, left: 0, right: 228 },
+      getBoundingClientRect() { return this.rect; } };
+    let started = false, loading = attrs.loading || "eager";
+    const image = events({ container, panel, primary, cached, classList: classList(attrs.class),
+      complete: cached, naturalWidth: cached ? 436 : 0, srcAssignments: 0,
+      decoding: attrs.decoding || "auto", fetchPriority: attrs.fetchpriority || "auto",
+      getAttribute: name => attrs[name] ?? null, hasAttribute: name => name in attrs,
+      removeAttribute: name => delete attrs[name],
+      closest: selector => selector === ".research-item" ? panel :
+        selector.split(",").some(part => part.trim() === tag || part.trim() === "." + className) ? container : null,
+      decode: () => Promise.resolve() });
+    Object.defineProperty(image, "src", { get() { return attrs.src; }, set(value) {
+      image.srcAssignments++;
+      attrs.src = value; image.complete = false; image.naturalWidth = 0;
+      started = true; requests.push(image);
+    } });
+    Object.defineProperty(image, "loading", { get() { return loading; }, set(value) {
+      loading = value;
+      if (attrs.src && value === "eager" && !started && !image.complete) {
+        started = true; requests.push(image);
       }
-      assert.ok(fs.statSync(path.join(root, url[2].split("?")[0])).size > 0);
-      const container = { tag, className, classList: classList(),
-        getBoundingClientRect: () => ({ top: 2000, bottom: 2124, left: 0, right: 228 }) };
-      const native = url[1] === "src";
-      const attrs = { [url[1]]: url[2] };
-      let started = native && loadingPapers;
-      let loading = native ? "lazy" : "eager";
-      const image = events({ container, classList: classList(), url: native ? url[2] : null,
-        complete: native && cachedPapers, naturalWidth: native && cachedPapers ? 436 : 0,
-        srcAssignments: 0,
-        getAttribute: name => attrs[name], hasAttribute: name => name in attrs,
-        removeAttribute: name => delete attrs[name],
-        closest: selector => selector.split(",").some(part =>
-          part.trim() === tag || part.trim() === "." + className) ? container : null,
-        decode: () => Promise.resolve() });
-      Object.defineProperty(image, "src", { set(value) {
-        image.srcAssignments++;
-        image.url = value;
-        image.complete = false;
-        image.naturalWidth = 0;
-        started = true;
-        requests.push(image);
-      } });
-      Object.defineProperty(image, "loading", { get() { return loading; }, set(value) {
-        loading = value;
-        if (native && value === "eager" && !started && !image.complete) {
-          started = true;
-          requests.push(image);
-        }
-      } });
-      return [image];
-    });
+    } });
+    return image;
+  });
   const window = events({ innerHeight: 800, innerWidth: 1200,
     requestAnimationFrame: callback => { frames.push(callback); return frames.length; },
-    requestIdleCallback: callback => idles.push(callback),
-    setTimeout: callback => timers.push(callback),
-    IntersectionObserver: function () { this.observe = () => {}; } });
+    setTimeout: callback => timers.push(callback) });
+  if (idle) window.requestIdleCallback = callback => idles.push(callback);
   const document = events({ readyState: "interactive", hidden: false, querySelectorAll: () => images });
-  vm.runInNewContext(source, { window, document, navigator: {}, Date });
-  return { images, window, requests, timers,
-    startBackground() {
-      window.emit("load");
-      while (frames.length) frames.shift()();
-      this.idle();
-    },
+  vm.runInNewContext(source, { window, document, navigator: { connection } });
+  return { images, window, document, requests, timers,
+    expected: images.filter(image => !image.cached),
+    paint() { while (frames.length) frames.shift()(); },
     idle() { while (idles.length) idles.shift()(); },
+    startBackground() { window.emit("load"); this.paint(); this.idle(); },
     async complete(image, success = true) {
-      image.complete = true;
-      image.naturalWidth = success ? 436 : 0;
+      image.complete = true; image.naturalWidth = success ? 436 : 0;
       image.emit(success ? "load" : "error");
       for (let index = 0; index < 6; index++) await Promise.resolve();
     }
   };
 }
-
 async function run() {
-  const e = environment();
-  const research = e.images.filter(image => image.container.className === "research-figure");
-  const papers = e.images.filter(image => image.container.className === "publication-figure");
-  assert.equal(research.length, 4);
-  assert.equal(papers.length, 9);
-  assert.ok(papers.every(image => image.hasAttribute("src") && !image.hasAttribute("data-src")));
-  assert.ok(papers.every(image => image.loading === "lazy"));
-
-  // Direct tab navigation works before background warmup, with the real DIVs.
-  for (const image of research) {
-    assert.equal(image.closest("figure"), null);
-    e.window.siteImages.load(image);
-    assert.ok(image.url.includes("images/research/"));
-    assert.equal(image.fetchPriority, "high");
-    assert.ok(image.classList.contains("is-loading"));
-    await e.complete(image);
-    assert.ok(image.classList.contains("is-loaded"));
-    assert.ok(!image.classList.contains("is-loading"));
+  for (const options of [{}, { connection: { effectiveType: "3g" } }, { cachedPapers: true }]) {
+    const e = environment(options);
+    assert.equal(e.images.length, 20); // 6 themed icons + 5 research + 9 papers.
+    assert.equal(e.requests.length, 0);
+    e.startBackground();
+    for (let index = 0; index < e.expected.length; index++) {
+      assert.equal(e.requests.length, index + 1);
+      assert.equal(e.requests[index], e.expected[index]);
+      await e.complete(e.expected[index]);
+      e.idle();
+    }
+    const groupOrder = e.requests.map(image => image.container.className);
+    assert.deepEqual(groupOrder.slice(0, 3), Array(3).fill("profile-links"));
+    assert.deepEqual(groupOrder.slice(3, 8), Array(5).fill("research-figure"));
+    e.images.forEach(image => e.window.siteImages.load(image));
+    assert.equal(e.requests.length, e.expected.length); // No restart after warmup.
+    assert.ok(e.images.filter(image => image.cached).every(image => image.srcAssignments === 0));
   }
-  // One failed image must release its slot rather than stall the shared queue.
-  e.startBackground();
-  assert.equal(e.requests.length, 5);
-  await e.complete(papers[0], false);
-  assert.ok(papers[0].container.classList.contains("image-error"));
-  e.idle();
-  assert.equal(e.requests.length, 6);
-  await e.complete(papers[1]);
+  const promoted = environment();
+  promoted.startBackground();
+  const tab = promoted.images.filter(image => image.panel).at(-1);
+  promoted.window.siteImages.load(tab);
+  assert.equal(tab.fetchPriority, "high");
+  assert.equal(promoted.requests.length, 2); // Explicit interaction bypasses the spare icon.
+  await promoted.complete(promoted.requests[0]); promoted.idle();
+  assert.equal(promoted.requests.length, 2); // No background progress while foreground loads.
+  await promoted.complete(tab); promoted.idle();
+  assert.equal(promoted.requests.length, 3);
+  const firstPaper = promoted.images.find(image => image.container.className === "publication-figure");
+  firstPaper.container.rect.top = 100;
+  promoted.window.emit("scroll"); promoted.paint();
+  assert.equal(firstPaper.fetchPriority, "high");
+  assert.equal(promoted.requests.at(-1), firstPaper);
+  promoted.window.emit("scroll"); promoted.paint();
+  assert.equal(promoted.requests.filter(image => image === firstPaper).length, 1);
+  // Hidden overlapping research panels must not become scroll targets.
+  assert.ok(promoted.images.filter(image => image.panel?.hidden && image !== tab)
+    .every(image => !promoted.requests.includes(image)));
 
-  // All hidden research images also warm successfully without user interaction.
-  const warm = environment();
-  warm.startBackground();
-  for (let index = 0; index < warm.images.length; index++) {
-    assert.equal(warm.requests.length, index + 1);
-    assert.equal(warm.requests[index], warm.images[index]);
-    await warm.complete(warm.images[index]);
-    warm.idle();
-  }
-  assert.ok(warm.images.every(image => image.classList.contains("is-loaded")));
-  assert.ok(warm.images.filter(image => image.hasAttribute("src"))
-    .every(image => image.srcAssignments === 0));
-  // Hover/focus/click after warmup must never request the same image twice.
-  warm.images.forEach(image => warm.window.siteImages.load(image));
-  assert.equal(warm.requests.length, warm.images.length);
+  const failure = environment();
+  const failed = failure.images.find(image => image.container.className === "publication-figure");
+  failure.window.siteImages.load(failed);
+  await failure.complete(failed, false);
+  assert.ok(failed.container.classList.contains("image-error"));
+  failure.timers.shift()();
+  assert.equal(failed.srcAssignments, 1); // Retry reuses the URL after native failure.
+  await failure.complete(failed);
+  assert.ok(!failed.classList.contains("is-error"));
 
-  // Cached paper images stay visible and never receive a replacement src or
-  // a loading class, even if load fired before the enhancement script ran.
-  const cached = environment({ cachedPapers: true });
-  const cachedPapers = cached.images.filter(image => image.hasAttribute("src"));
-  cachedPapers.forEach(image => cached.window.siteImages.load(image));
-  assert.equal(cached.requests.length, 0);
-  assert.ok(cachedPapers.every(image => image.srcAssignments === 0 &&
-    !image.classList.contains("is-loading") && image.loading === "lazy"));
-  cached.startBackground();
-  for (const image of cached.images.filter(image => !image.hasAttribute("src"))) {
-    await cached.complete(image);
-    cached.idle();
-  }
-  assert.equal(cached.requests.length, 4);
+  const save = environment({ connection: { saveData: true } });
+  save.startBackground(); assert.equal(save.requests.length, 0);
+  save.window.siteImages.load(save.images.find(image => image.panel));
+  assert.equal(save.requests.length, 1);
+  const fallback = environment({ idle: false });
+  fallback.startBackground(); fallback.timers.shift()();
+  assert.equal(fallback.requests.length, 1);
+  const hidden = environment(); hidden.document.hidden = true; hidden.startBackground();
+  assert.equal(hidden.requests.length, 0);
+  hidden.document.hidden = false; hidden.document.emit("visibilitychange"); hidden.idle();
+  assert.equal(hidden.requests.length, 1);
+  const print = environment(); print.window.emit("beforeprint");
+  assert.equal(print.requests.length, 17);
 
-  // Native requests already in flight are observed, not restarted.
-  const inFlight = environment({ loadingPapers: true });
-  const paper = inFlight.images.find(image => image.hasAttribute("src"));
-  inFlight.window.siteImages.load(paper);
-  assert.equal(inFlight.requests.length, 0);
-  assert.equal(paper.srcAssignments, 0);
-  await inFlight.complete(paper, false);
-  assert.ok(paper.classList.contains("is-error"));
-  inFlight.timers.shift()();
-  assert.equal(paper.srcAssignments, 1);
-  await inFlight.complete(paper);
-  assert.ok(!paper.classList.contains("is-error"));
+  // Cached images in the initial viewport must not await the warmup queue or
+  // be hidden and revealed again. They keep their URLs and network priority.
+  const refresh = environment({ visibleContent: true, cachedPapers: true, cachedResearch: true });
+  const visible = refresh.images.filter(image => !image.primary && image.cached);
+  assert.equal(visible.length, 10);
+  assert.equal(refresh.requests.length, 0);
+  assert.ok(visible.every(image => image.loading === "eager" && image.decoding === "sync" &&
+    image.fetchPriority === "low" && image.srcAssignments === 0 &&
+    !image.classList.contains("is-loading")));
+  refresh.startBackground();
+  assert.equal(refresh.requests[0].container.className, "profile-links");
 
-  // An error that occurred before the script attached its listeners is retried.
-  const missedError = environment();
-  const failedPaper = missedError.images.find(image => image.hasAttribute("src"));
-  failedPaper.complete = true;
-  missedError.window.siteImages.load(failedPaper);
-  assert.equal(failedPaper.srcAssignments, 1);
-  await missedError.complete(failedPaper);
-  assert.ok(failedPaper.classList.contains("is-loaded"));
+  // On an uncached visit only visible native images get early rendering;
+  // hidden tab images still wait for their original place in the queue.
+  const firstPaint = environment({ visibleContent: true });
+  assert.equal(firstPaint.requests.length, 10);
+  assert.ok(firstPaint.requests.every(image => image.srcAssignments === 0 &&
+    image.decoding === "sync" && !image.classList.contains("is-loading")));
+  assert.ok(firstPaint.images.filter(image => image.panel?.hidden)
+    .every(image => !firstPaint.requests.includes(image)));
+
+  // Browsers may restore the previous scroll position after initialization.
+  // Cached targets at that position must also use immediate rendering.
+  const restored = environment({ cachedPapers: true });
+  const restoredPaper = restored.images.find(image => image.container.className === "publication-figure");
+  restoredPaper.container.rect.top = 100;
+  restored.window.emit("scroll"); restored.paint();
+  assert.equal(restoredPaper.decoding, "sync");
+  assert.equal(restoredPaper.fetchPriority, "high");
+  assert.equal(restoredPaper.srcAssignments, 0);
+  assert.equal(restored.requests.length, 0);
 
   const css = fs.readFileSync(path.join(root, "styles/main.css"), "utf8");
   assert.ok(!css.includes("publication-fade"));
   assert.ok(!css.includes(".publication-figure img.is-loading"));
-  return "Passed: all four research tabs load on demand and during bounded warmup; " +
-    "all nine native paper figures load; cached/in-flight images are not restarted; " +
-    "errors release queue slots and retry; no loading fade or duplicate requests.";
+  assert.ok(!css.includes(".research-figure img.is-loading"));
+  return "Passed: spare icons → all five research tabs → papers in order; slow networks; " +
+    "cached first paint without hiding or URL resets; interaction promotion and resumption; " +
+    "hidden panels; retry; idle fallback; save-data; printing.";
 }
-
 module.exports = run;
 if (require.main === module) {
   run().then(console.log).catch(error => { console.error(error); process.exitCode = 1; });

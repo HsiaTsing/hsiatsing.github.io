@@ -187,7 +187,8 @@ strong {
   overflow: hidden;
 }
 
-.profile-link-icon[data-icon-src]:not([src]) {
+.profile-link-icon[data-icon-src]:not([src]),
+.profile-link-icon.is-error {
   visibility: hidden;
 }
 
@@ -443,7 +444,6 @@ strong {
   display: none;
 }
 
-.research-figure img.is-loading,
 .research-figure img.is-error {
   visibility: hidden;
 }
