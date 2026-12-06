@@ -204,7 +204,7 @@
 
   section.classList.add("research-tabs-enabled");
   tabList.hidden = false;
-  // Finish synchronously; the head script blocks the first render, not parsing.
+  // Finish synchronously so the tab layout is correct at first paint.
   selectTab(0, false);
   document.documentElement.classList.remove("research-tabs-loading");
   if (document.fonts && document.fonts.ready) {

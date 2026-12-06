@@ -6,8 +6,6 @@
   var stackedLayout = window.matchMedia(
     "screen and (max-width: 560px) and (orientation: portrait)"
   );
-  // Research panels and publication rows stack at this shared breakpoint.
-  var contentLayout = window.matchMedia("screen and (max-width: 560px)");
   var narrowLayout = window.matchMedia("screen and (max-width: 480px)");
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   var activeAnimations = [];
@@ -265,7 +263,9 @@
     });
   }
 
-  [compactLayout, stackedLayout, contentLayout, narrowLayout].forEach(function (mediaQuery) {
+  // Breakpoint crossings always resize the viewport, so resize is the only
+  // driver needed; these listeners are a safety net for resize-less browsers.
+  [compactLayout, stackedLayout, narrowLayout].forEach(function (mediaQuery) {
     if (mediaQuery.addEventListener) {
       mediaQuery.addEventListener("change", scheduleLayoutChange);
     } else {
