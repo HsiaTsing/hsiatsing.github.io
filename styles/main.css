@@ -438,11 +438,6 @@ strong {
   background: transparent;
 }
 
-/* The tabs script attaches deferred images; noscript supplies a fallback. */
-.research-figure img[data-src] {
-  display: none;
-}
-
 .research-figure img.is-error {
   visibility: hidden;
 }

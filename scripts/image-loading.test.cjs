@@ -41,9 +41,14 @@ function environment({ cachedPapers = false, cachedResearch = false,
     const attrs = Object.fromEntries([...imageTag.matchAll(/([\w-]+)="([^"]*)"/g)]
       .map(([, name, value]) => [name, value]));
     const icon = className === "profile-links";
-    if (className === "publication-figure" || className === "research-figure" && attrs.src) {
+    if (className === "publication-figure") {
       assert.equal(attrs.loading, "lazy");
       assert.equal(attrs.fetchpriority, "low");
+    } else if (className === "research-figure" && attrs.src) {
+      // The visible panel is first-screen; hidden tabs stay lazy but keep a
+      // real src so the browser can discover and schedule them before scripts.
+      assert.equal(attrs.loading, researchIndex === 0 ? "eager" : "lazy");
+      assert.ok(!attrs.fetchpriority);
     }
     const primary = false;
     const url = attrs[systemDark ? "data-light-src" : "data-dark-src"] || attrs["data-src"] || attrs.src;
@@ -84,8 +89,11 @@ function environment({ cachedPapers = false, cachedResearch = false,
   const document = events({ readyState: "interactive", hidden: false, querySelectorAll: () => images,
     documentElement: { getAttribute: () => systemDark ? "dark" : "light" } });
   vm.runInNewContext(source, { window, document, navigator: { connection } });
-  return { images, window, document, requests, timers,
-    expected: images.filter(image => !image.cached),
+  const pending = images.filter(image => !image.cached);
+  // The warmup queue promotes research tabs ahead of icons and papers.
+  const expected = pending.filter(image => image.panel)
+    .concat(pending.filter(image => !image.panel));
+  return { images, window, document, requests, timers, expected,
     paint() { while (frames.length) frames.shift()(); },
     idle() { while (idles.length) idles.shift()(); },
     startBackground() { window.emit("load"); this.paint(); this.idle(); },
@@ -102,31 +110,34 @@ async function run() {
     assert.equal(e.images.length, 17); // 3 spare icons + 5 research + 9 papers.
     assert.equal(e.requests.length, 0);
     e.startBackground();
+    // Research tabs are promoted ahead of icons and papers, three at a time.
+    assert.equal(e.requests.length, Math.min(3, e.expected.length));
     for (let index = 0; index < e.expected.length; index++) {
-      assert.equal(e.requests.length, index + 1);
       assert.equal(e.requests[index], e.expected[index]);
       await e.complete(e.expected[index]);
       e.idle();
     }
     const groupOrder = e.requests.map(image => image.container.className);
-    assert.deepEqual(groupOrder.slice(0, 3), Array(3).fill("profile-links"));
-    assert.ok(e.requests.slice(0, 3).every(image => options.systemDark ?
+    assert.deepEqual(groupOrder.slice(0, 5), Array(5).fill("research-figure"));
+    assert.ok(e.requests.slice(5, 8).every(image => options.systemDark ?
       !image.src.includes("-dark.webp") : image.src.includes("-dark.webp")));
-    assert.deepEqual(groupOrder.slice(3, 8), Array(5).fill("research-figure"));
+    assert.deepEqual(groupOrder.slice(5, 8), Array(3).fill("profile-links"));
     e.images.forEach(image => e.window.siteImages.load(image));
     assert.equal(e.requests.length, e.expected.length); // No restart after warmup.
     assert.ok(e.images.filter(image => image.cached).every(image => image.srcAssignments === 0));
   }
   const promoted = environment();
   promoted.startBackground();
+  assert.equal(promoted.requests.length, 3);
   const tab = promoted.images.filter(image => image.panel).at(-1);
   promoted.window.siteImages.load(tab);
   assert.equal(tab.fetchPriority, "high");
-  assert.equal(promoted.requests.length, 2); // Explicit interaction bypasses the spare icon.
+  assert.equal(promoted.requests.length, 4); // Explicit interaction bypasses the queue.
   await promoted.complete(promoted.requests[0]); promoted.idle();
-  assert.equal(promoted.requests.length, 2); // No background progress while foreground loads.
+  await promoted.complete(promoted.requests[1]); promoted.idle();
+  await promoted.complete(promoted.requests[2]); promoted.idle();
   await promoted.complete(tab); promoted.idle();
-  assert.equal(promoted.requests.length, 3);
+  assert.ok(promoted.requests.length > 4); // Background resumes after foreground completes.
   const firstPaper = promoted.images.find(image => image.container.className === "publication-figure");
   firstPaper.container.rect.top = 100;
   promoted.window.emit("scroll"); promoted.paint();
@@ -134,9 +145,8 @@ async function run() {
   assert.equal(promoted.requests.at(-1), firstPaper);
   promoted.window.emit("scroll"); promoted.paint();
   assert.equal(promoted.requests.filter(image => image === firstPaper).length, 1);
-  // Hidden overlapping research panels must not become scroll targets.
-  assert.ok(promoted.images.filter(image => image.panel?.hidden && image !== tab)
-    .every(image => !promoted.requests.includes(image)));
+  // Hidden panels are preloaded by the queue, but scrolls must not re-request them.
+  assert.equal(new Set(promoted.requests).size, promoted.requests.length);
 
   const failure = environment();
   const failed = failure.images.find(image => image.container.className === "publication-figure");
@@ -154,11 +164,11 @@ async function run() {
   assert.equal(save.requests.length, 1);
   const fallback = environment({ idle: false });
   fallback.startBackground(); fallback.timers.shift()();
-  assert.equal(fallback.requests.length, 1);
+  assert.equal(fallback.requests.length, 3);
   const hidden = environment(); hidden.document.hidden = true; hidden.startBackground();
   assert.equal(hidden.requests.length, 0);
   hidden.document.hidden = false; hidden.document.emit("visibilitychange"); hidden.idle();
-  assert.equal(hidden.requests.length, 1);
+  assert.equal(hidden.requests.length, 3);
   const print = environment(); print.window.emit("beforeprint");
   assert.equal(print.requests.length, 17);
 
@@ -166,11 +176,13 @@ async function run() {
   // be hidden and revealed again. They keep their URLs and network priority.
   const refresh = environment({ visibleContent: true, cachedPapers: true, cachedResearch: true });
   const visible = refresh.images.filter(image => !image.primary && image.cached);
-  assert.equal(visible.length, 10);
+  assert.equal(visible.length, 14); // 5 research panels + 9 publication figures.
   assert.equal(refresh.requests.length, 0);
-  assert.ok(visible.every(image => image.loading === "eager" && image.decoding === "sync" &&
-    image.fetchPriority === "low" && image.srcAssignments === 0 &&
+  assert.ok(visible.every(image => image.fetchPriority ===
+    (image.getAttribute("fetchpriority") || "auto") && image.srcAssignments === 0 &&
     !image.classList.contains("is-loading")));
+  assert.ok(visible.filter(image => !image.panel || !image.panel.hidden)
+    .every(image => image.decoding === "sync" && image.loading === "eager"));
   refresh.startBackground();
   assert.equal(refresh.requests[0].container.className, "profile-links");
 
@@ -198,7 +210,7 @@ async function run() {
   assert.ok(!css.includes("publication-fade"));
   assert.ok(!css.includes(".publication-figure img.is-loading"));
   assert.ok(!css.includes(".research-figure img.is-loading"));
-  return "Passed: spare icons → all five research tabs → papers in order; slow networks; " +
+  return "Passed: research tabs → spare icons → papers in order, three at a time; " +
     "cached first paint without hiding or URL resets; interaction promotion and resumption; " +
     "hidden panels; retry; idle fallback; save-data; printing.";
 }

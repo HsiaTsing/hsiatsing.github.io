@@ -14,7 +14,11 @@
     }
   );
   var content = records.filter(function (record) { return !record.icon; });
+  // Research tabs are interactive; warm them before decorative spares and papers.
+  var queue = records.filter(function (record) { return record.panel; })
+    .concat(records.filter(function (record) { return !record.panel; }));
   var connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  var MAX_ACTIVE = 3;
   var ready = false;
   var scheduled = false;
   var active = 0;
@@ -33,9 +37,9 @@
     function run() {
       scheduled = false;
       if (document.hidden || connection && connection.saveData) { return; }
-      // One background request at a time; explicit interactions may bypass it.
+      // A few background requests in parallel; explicit interactions bypass the queue.
       var next;
-      while (!active && (next = records.find(function (record) {
+      while (active < MAX_ACTIVE && (next = queue.find(function (record) {
         return record.state === "pending";
       }))) {
         start(next, false);
@@ -67,7 +71,10 @@
     image.classList.remove("is-error");
     record.figure.classList.remove("image-error");
     image.removeAttribute("data-src");
-    image.fetchPriority = record.urgent ? "high" : "low";
+    // Keep visible native images at the browser's default priority; only
+    // background copies are explicitly demoted.
+    if (record.urgent) { image.fetchPriority = "high"; }
+    else if (!record.native || !visible(record)) { image.fetchPriority = "low"; }
     if (!record.native) { image.decoding = "async"; }
 
     function finish(success) {
@@ -82,12 +89,11 @@
     }
     function loaded() {
       image.removeEventListener("error", failed);
-      // Predecode hidden research tabs before releasing their warmup slot.
+      // Predecode for instant tab switches, but do not hold up the next request.
       if (!record.native && typeof image.decode === "function") {
-        image.decode().catch(function () {}).then(function () { finish(true); });
-      } else {
-        finish(true);
+        image.decode().catch(function () {});
       }
+      finish(true);
     }
     function failed() {
       image.removeEventListener("load", loaded);
@@ -140,8 +146,13 @@
       });
     });
   }
-  if (document.readyState === "complete") { afterFirstScreen(); }
-  else { window.addEventListener("load", afterFirstScreen, { once: true }); }
+  // Deferred scripts already run after parsing. Waiting for window.load here
+  // would make the queue wait for every below-the-fold publication image.
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", afterFirstScreen, { once: true });
+  } else {
+    afterFirstScreen();
+  }
 
   document.addEventListener("visibilitychange", schedule);
   if (connection && connection.addEventListener) { connection.addEventListener("change", schedule); }
