@@ -593,6 +593,25 @@ hr {
   object-fit: contain;
   background: #fff;
 }
+/* Hide figures that have not loaded yet, so no broken icon or alt text shows
+   while the visitor scrolls past. Both states are cleared once the image loads. */
+.publication-figure img[data-src],
+.publication-figure img.is-loading {
+  visibility: hidden;
+}
+/* Fade figures in so a late arrival on a slow connection is not abrupt. */
+.publication-figure img.is-loaded {
+  animation: publication-fade 0.3s ease;
+}
+@keyframes publication-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .publication-figure img.is-loaded {
+    animation: none;
+  }
+}
 
 .publication-copy {
   min-width: 0;
