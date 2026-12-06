@@ -40,10 +40,9 @@ function environment({ cachedPapers = false, cachedResearch = false,
       assert.equal(attrs.loading, "lazy");
       assert.equal(attrs.fetchpriority, "low");
     } else if (className === "research-figure" && attrs.src) {
-      // Every research figure keeps a real src so the browser can discover
-      // it, but stays lazy so none compete with the first screen. The lead
-      // carries a native high priority; the rest rely on the warmup queue.
-      assert.equal(attrs.loading, "lazy");
+      // The lead research figure loads eagerly with high priority so it never
+      // waits for the warmup queue; the rest stay lazy and are warmed later.
+      assert.equal(attrs.loading, researchIndex === 0 ? "eager" : "lazy");
       assert.equal(attrs.fetchpriority, researchIndex === 0 ? "high" : undefined);
     }
     const primary = false;
