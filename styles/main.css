@@ -439,6 +439,26 @@ strong {
   display: none;
 }
 
+.research-figure img.is-loading,
+.research-figure img.is-error {
+  visibility: hidden;
+}
+
+.research-figure.image-error {
+  position: relative;
+}
+
+.research-figure.image-error::after,
+.publication-figure.image-error::after {
+  content: "Image unavailable";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #777;
+  font-size: 12px;
+}
+
 .research-copy {
   display: flex;
   flex-direction: column;
@@ -594,24 +614,9 @@ hr {
   object-fit: contain;
   background: #fff;
 }
-/* Hide figures that have not loaded yet, so no broken icon or alt text shows
-   while the visitor scrolls past. Both states are cleared once the image loads. */
-.publication-figure img[data-src],
-.publication-figure img.is-loading {
+/* Native lazy images can paint directly from cache, without a scripted reveal. */
+.publication-figure img.is-error {
   visibility: hidden;
-}
-/* Fade figures in so a late arrival on a slow connection is not abrupt. */
-.publication-figure img.is-loaded {
-  animation: publication-fade 0.3s ease;
-}
-@keyframes publication-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .publication-figure img.is-loaded {
-    animation: none;
-  }
 }
 
 .publication-copy {
