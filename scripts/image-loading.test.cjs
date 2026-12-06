@@ -29,7 +29,7 @@ function classList(initial = "") {
 }
 function environment({ cachedPapers = false, cachedResearch = false,
   visibleContent = false, systemDark = false, connection, idle = true } = {}) {
-  const frames = [], idles = [], timers = [], requests = [];
+  const frames = [], idles = [], idleOptions = [], timers = [], requests = [];
   const fixtures = [...html.matchAll(/<(div|figure) class="(research-figure|publication-figure)">([\s\S]*?)<\/\1>/g)]
     .map(([, tag, name, content]) => [tag, name, content.match(/<img\b[^>]*>/)[0]]);
   let researchIndex = 0;
@@ -80,7 +80,7 @@ function environment({ cachedPapers = false, cachedResearch = false,
   const window = events({ innerHeight: 800, innerWidth: 1200,
     requestAnimationFrame: callback => { frames.push(callback); return frames.length; },
     setTimeout: callback => timers.push(callback) });
-  if (idle) window.requestIdleCallback = callback => idles.push(callback);
+  if (idle) window.requestIdleCallback = (callback, options) => { idles.push(callback); idleOptions.push(options); };
   const document = events({ readyState: "interactive", hidden: false, querySelectorAll: () => images,
     documentElement: { getAttribute: () => systemDark ? "dark" : "light" } });
   vm.runInNewContext(source, { window, document, navigator: { connection } });
@@ -88,7 +88,7 @@ function environment({ cachedPapers = false, cachedResearch = false,
   // The warmup queue promotes research tabs ahead of icons and papers.
   const expected = pending.filter(image => image.panel)
     .concat(pending.filter(image => !image.panel));
-  return { images, window, document, requests, timers, expected,
+  return { images, window, document, requests, timers, idleOptions, expected,
     paint() { while (frames.length) frames.shift()(); },
     idle() { while (idles.length) idles.shift()(); },
     startBackground() { window.emit("load"); this.paint(); this.idle(); },
@@ -107,6 +107,8 @@ async function run() {
     // The lead research figure is promoted to high priority even below the fold.
     assert.equal(e.requests.length, 0);
     e.startBackground();
+    // Idle warmup has a short cap so a busy main thread cannot stall the tail.
+    assert.equal(e.idleOptions[0].timeout, 300);
     // Research tabs are promoted ahead of papers, three at a time.
     assert.equal(e.requests.length, Math.min(3, e.expected.length));
     assert.equal(e.requests[0].fetchPriority, "high"); // lead image wins.

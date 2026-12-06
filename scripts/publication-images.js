@@ -47,7 +47,8 @@
     if (!ready || scheduled || document.hidden) { return; }
     scheduled = true;
     if (typeof window.requestIdleCallback === "function") {
-      window.requestIdleCallback(function () { scheduled = false; runQueue(); }, { timeout: 1500 });
+      // Short cap: a busy main thread must not stall the tail of the queue.
+      window.requestIdleCallback(function () { scheduled = false; runQueue(); }, { timeout: 300 });
     } else {
       window.setTimeout(function () { scheduled = false; runQueue(); }, 150);
     }
