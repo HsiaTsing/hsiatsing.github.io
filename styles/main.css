@@ -3,7 +3,7 @@
   font-family: "Gelasio";
   font-style: normal;
   font-weight: 400 700;
-  font-display: swap;
+  font-display: optional;
   src: url("../fonts/gelasio-latin-variable.woff2") format("woff2");
 }
 
@@ -218,20 +218,17 @@ html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
   display: none;
 }
 
+.news-loading .news-list > .news-item:nth-child(9),
 .news-item-toggle {
   position: relative;
   padding-right: 30px;
-}
-
-.news-item-text {
-  display: block;
 }
 
 .news-toggle {
   position: absolute;
   right: 0;
   bottom: 0;
-  display: grid;
+  display: none;
   place-items: center;
   box-sizing: border-box;
   width: 24px;
@@ -243,6 +240,13 @@ html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
   background: transparent;
   color: #3677a9;
   cursor: pointer;
+}
+
+/* The control lives in the HTML so it paints with the page; it appears once
+   CSS reserves the fold, or once news.js wires it up. */
+.news-loading .news-list > .news-item:nth-child(9) .news-toggle,
+.news-item-toggle .news-toggle {
+  display: grid;
 }
 
 .news-toggle::before {
@@ -445,26 +449,6 @@ html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
   height: auto;
   object-fit: contain;
   background: transparent;
-}
-
-.research-figure.image-error img,
-.publication-figure.image-error img {
-  visibility: hidden;
-}
-
-.research-figure.image-error {
-  position: relative;
-}
-
-.research-figure.image-error::after,
-.publication-figure.image-error::after {
-  content: "Image unavailable";
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #777;
-  font-size: 12px;
 }
 
 .research-copy {
@@ -724,30 +708,4 @@ hr {
 .theme-toggle:focus-visible { outline: 2px solid #3677a9; outline-offset: 3px; }
 @media screen and (prefers-reduced-motion: no-preference) {
   .theme-toggle { transition: background-color 180ms ease, border-color 180ms ease; }
-}
-
-/* Crossfade a single page snapshot so inherited text and backgrounds share one timeline. */
-@media screen and (prefers-reduced-motion: no-preference) {
-  html.theme-snapshot-transition,
-  html.theme-snapshot-transition * {
-    transition: none !important;
-  }
-  html.theme-snapshot-transition::view-transition-group(root) {
-    animation: none;
-  }
-  html.theme-snapshot-transition::view-transition-image-pair(root) {
-    isolation: isolate;
-  }
-  html.theme-snapshot-transition::view-transition-old(root) {
-    animation: none;
-    mix-blend-mode: normal;
-  }
-  html.theme-snapshot-transition::view-transition-new(root) {
-    animation: theme-page-fade 360ms ease-in-out both;
-    mix-blend-mode: normal;
-  }
-}
-@keyframes theme-page-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }

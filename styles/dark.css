@@ -1,4 +1,4 @@
-/* Follows the system by default; theme.js restores a saved manual preference. */
+/* Follows the system by default; the head script applies a saved choice before paint. */
 @media screen {
   html {
     color-scheme: dark;
