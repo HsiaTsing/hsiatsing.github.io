@@ -143,16 +143,16 @@ strong {
 }
 
 .profile-media {
-  /* Span the biography row so the icons sit below the portrait. */
+  /* Keep a fixed gap between the portrait and the icon row, regardless of
+     how many lines the biography wraps to. */
   grid-row: 1;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  align-self: stretch;
+  justify-content: flex-start;
+  align-self: start;
   width: 150px;
   /* Match the visible top of the first line, below its font leading. */
   padding-top: 6px;
-  padding-bottom: 5px;
 }
 
 .profile-portrait {
@@ -168,7 +168,7 @@ strong {
   align-items: center;
   justify-items: center;
   gap: 3px;
-  margin: 6px 0 0;
+  margin: 7px 0 0;
 }
 
 .profile-links a {
@@ -483,7 +483,8 @@ hr {
   outline: none;
   height: 2px;
   color: #e0e0e0;
-  background: transparent url("../images/divider.gif") center center repeat-x;
+  /* Same 2px bevel the old images/divider.gif tile produced, drawn in CSS. */
+  background: linear-gradient(#434343, #242424 50%, #434343);
   margin: 0 0 20px;
 }
 
