@@ -5,7 +5,8 @@ const path = require("node:path");
 const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-const theme = fs.readFileSync(path.join(__dirname, "theme.js"), "utf8");
+const theme = html.match(/<script>\n\/\* Inlined from scripts\/theme\.js[\s\S]*?\n<\/script>/)[0]
+  .replace(/^<script>\n[\s\S]*?\*\/\n/, "").replace(/<\/script>$/, "");
 const css = fs.readFileSync(path.join(root, "styles/main.css"), "utf8") +
   fs.readFileSync(path.join(root, "styles/dark.css"), "utf8");
 const row = html.match(/<p class="profile-links">([\s\S]*?)<\/p>/)[1];
