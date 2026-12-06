@@ -41,10 +41,10 @@ function environment({ cachedPapers = false, cachedResearch = false,
       assert.equal(attrs.fetchpriority, "low");
     } else if (className === "research-figure" && attrs.src) {
       // Every research figure keeps a real src so the browser can discover
-      // it, but stays lazy so none compete with the first screen; the warmup
-      // queue promotes them right after first paint.
+      // it, but stays lazy so none compete with the first screen. The lead
+      // carries a native high priority; the rest rely on the warmup queue.
       assert.equal(attrs.loading, "lazy");
-      assert.ok(!attrs.fetchpriority);
+      assert.equal(attrs.fetchpriority, researchIndex === 0 ? "high" : undefined);
     }
     const primary = false;
     const url = attrs["data-src"] || attrs.src;
@@ -202,7 +202,10 @@ async function run() {
   assert.equal(restoredPaper.decoding, "sync");
   assert.equal(restoredPaper.fetchPriority, "high");
   assert.equal(restoredPaper.srcAssignments, 0);
-  assert.equal(restored.requests.length, 0);
+  // The lead figure warms immediately after first paint even when scroll
+  // position is restored; it is the only early request here.
+  assert.equal(restored.requests.length, 1);
+  assert.equal(restored.requests[0].container.className, "research-figure");
 
   const css = fs.readFileSync(path.join(root, "styles/main.css"), "utf8");
   assert.ok(!css.includes("publication-fade"));

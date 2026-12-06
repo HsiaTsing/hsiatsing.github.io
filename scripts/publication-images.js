@@ -32,25 +32,33 @@
       rect.right > 0 && rect.left < window.innerWidth;
   }
 
+  function runQueue() {
+    if (document.hidden || connection && connection.saveData) { return; }
+    // A few background requests in parallel; explicit interactions bypass the queue.
+    var next;
+    while (active < MAX_ACTIVE && (next = queue.find(function (record) {
+      return record.state === "pending";
+    }))) {
+      start(next, false);
+    }
+  }
+
   function schedule() {
     if (!ready || scheduled || document.hidden) { return; }
     scheduled = true;
-    function run() {
-      scheduled = false;
-      if (document.hidden || connection && connection.saveData) { return; }
-      // A few background requests in parallel; explicit interactions bypass the queue.
-      var next;
-      while (active < MAX_ACTIVE && (next = queue.find(function (record) {
-        return record.state === "pending";
-      }))) {
-        start(next, false);
-      }
-    }
     if (typeof window.requestIdleCallback === "function") {
-      window.requestIdleCallback(run, { timeout: 1500 });
+      window.requestIdleCallback(function () { scheduled = false; runQueue(); }, { timeout: 1500 });
     } else {
-      window.setTimeout(run, 150);
+      window.setTimeout(function () { scheduled = false; runQueue(); }, 150);
     }
+  }
+
+  // Warm the lead research figure right after first paint. Native lazy
+  // publication images begin as soon as the reader reaches them, so the
+  // transparent (non-progressive) lead must start first to paint in time.
+  function warmLead() {
+    if (document.hidden || connection && connection.saveData) { return; }
+    if (lead && lead.state === "pending") { start(lead, false); }
   }
 
   function start(record, urgent) {
@@ -137,6 +145,7 @@
     window.requestAnimationFrame(function () {
       window.requestAnimationFrame(function () {
         ready = true;
+        warmLead();
         schedule();
       });
     });
