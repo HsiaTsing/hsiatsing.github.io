@@ -722,18 +722,17 @@ hr {
   color: #3677a9;
   cursor: pointer;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 @media screen {
   html[data-theme] .theme-toggle { display: block; }
 }
 
-.theme-toggle:hover { background: #d2dae2; }
+.theme-toggle:hover,
+.theme-toggle:active { background: #d2dae2; }
 
-.theme-toggle:focus-visible {
-  outline: 2px solid #3677a9;
-  outline-offset: 3px;
-}
+.theme-toggle:focus-visible { outline: 2px solid #3677a9; outline-offset: 0; }
 
 /* Both icons stack in the knob; the theme decides which one is opaque. */
 .theme-toggle-knob {
@@ -757,16 +756,12 @@ hr {
 
 .theme-toggle-sun { opacity: 0; }
 
-html[data-theme="dark"] .theme-toggle-knob { transform: translateX(24px); }
-
 @media screen and (prefers-reduced-motion: no-preference) {
   .theme-toggle { transition: background-color 180ms ease; }
   .theme-toggle-knob { transition: transform 220ms cubic-bezier(.4, 0, .2, 1); }
-}
 
-/* The page itself cross-fades as one snapshot, so the control must not
-   animate on top of it. */
-@media screen and (prefers-reduced-motion: no-preference) {
+  /* The page itself cross-fades as one snapshot, so the control must not
+     animate on top of it. */
   :root:active-view-transition .research-tabs button,
   :root:active-view-transition .theme-toggle { transition: none; }
   ::view-transition-old(root),
