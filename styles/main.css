@@ -7,12 +7,17 @@
   src: url("../fonts/gelasio-latin-variable.woff2") format("woff2");
 }
 
+/* Noto Serif SC Bold, cut down to the four glyphs in the title. It is inlined
+   because 1.8 KB cannot outrun a swap: the name would repaint in the system
+   serif and then snap to this face. With the bytes inside this file there is
+   no second paint. font-display stays at swap only so text is never hidden if
+   a decode ever stalls. */
 @font-face {
   font-family: "Homepage Name";
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("../fonts/noto-serif-sc-name-bold.woff2") format("woff2");
+  src: url("data:font/woff2;base64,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") format("woff2");
   unicode-range: U+590F, U+6E05, U+FF08-FF09;
 }
 
