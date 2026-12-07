@@ -4,14 +4,10 @@
   font-style: normal;
   font-weight: 400 700;
   font-display: optional;
-  src: url("../fonts/gelasio-latin-variable.woff2") format("woff2");
+  src: url("../fonts/gelasio.woff2") format("woff2");
 }
 
-/* Noto Serif SC Bold, cut down to the four glyphs in the title. It is inlined
-   because 1.8 KB cannot outrun a swap: the name would repaint in the system
-   serif and then snap to this face. With the bytes inside this file there is
-   no second paint. font-display stays at swap only so text is never hidden if
-   a decode ever stalls. */
+/* Title glyphs inlined: 1.8 KB beats any swap, so the name never repaints. */
 @font-face {
   font-family: "Homepage Name";
   font-style: normal;
@@ -29,7 +25,7 @@
 html {
   --font-serif: "Gelasio", Georgia, serif;
   font-size: 100%;
-  background-color: #f0f0f0;
+  background-color: var(--bg);
   color-scheme: light;
   -webkit-text-size-adjust: 100%;
 }
@@ -45,15 +41,6 @@ html[data-latin-font="georgia"] {
 html,
 button {
   font-family: var(--font-serif);
-}
-
-a:focus {
-  outline: thin dotted;
-}
-
-a:hover,
-a:active {
-  outline: 0;
 }
 
 img {
@@ -74,16 +61,26 @@ button::-moz-focus-inner {
   padding: 0;
 }
 
+:root {
+  --bg: #f0f0f0; --surface: #fff;
+  --text: #1a1a1a; --text-2: #4f4f4f; --text-3: #6b6b6b;
+  --link: #3677a9; --link-hover: #24577d;
+  --line: #ddd; --line-soft: #eaeaea; --line-frame: #e4e9ed;
+  --tint-hover: #f4f8fb; --tint-active: #edf4fa;
+  --track: #dfe5ea; --track-hover: #d2dae2; --knob: #fff;
+  --toggle-icon: #3677a9; --knob-shadow: 0 1px 2px #142b4326;
+}
+
 body {
   padding: 20px 0;
   margin: 0;
   font: 16px/1.5 var(--font-serif);
-  color: #f0e7d5;
-  background: #f0f0f0;
+  color: var(--text);
+  background: var(--bg);
 }
 
 h1, h2, h3 {
-  color: #000000;
+  color: var(--text);
   margin: 0 0 10px;
   font-weight: normal;
   line-height: 1.1;
@@ -104,16 +101,25 @@ h2 {
 h3 {
   font-size: 20px;
   line-height: 24px;
-  color: #2f2f2f;
+  color: var(--text);
 }
 
+/* One link look everywhere: colour at rest, colour + underline on hover or
+   keyboard focus, which also gets the same 2px ring as the other controls. */
 a {
-  color: #3677a9;
+  color: var(--link);
   font-weight: 400;
   text-decoration: none;
+  text-underline-offset: 2px;
 }
-a:hover {
-  color: #0000dd;
+a:hover,
+a:focus-visible {
+  color: var(--link-hover);
+  text-decoration: underline;
+}
+a:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
 }
 
 strong {
@@ -128,8 +134,8 @@ strong {
   margin: auto;
   position: relative;
   padding: 20px;
-  color: #000000;
-  background-color: #ffffff;
+  color: var(--text);
+  background-color: var(--surface);
 }
 
 /* Homepage profile and research overview */
@@ -148,16 +154,13 @@ strong {
 }
 
 .profile-media {
-  /* Keep a fixed gap between the portrait and the icon row, regardless of
-     how many lines the biography wraps to. */
-  grid-row: 1;
+  grid-row: 1; /* fixed gap to the icon row, whatever the bio wraps to */
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   align-self: start;
   width: 150px;
-  /* Match the visible top of the first line, below its font leading. */
-  padding-top: 6px;
+  padding-top: 6px; /* align with the first line's visible top */
 }
 
 .profile-portrait {
@@ -184,8 +187,7 @@ strong {
   line-height: 0;
 }
 
-/* Icon alignment is baked into the WebP canvases. Every theme variant is
-   loaded up front; only visibility changes when the theme switches. */
+/* Alignment is baked into the WebP canvases; both variants stay loaded. */
 .profile-link-icon {
   display: block;
   width: 22px;
@@ -217,8 +219,7 @@ html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
   margin-bottom: 12px;
 }
 
-/* Match visibleNewsCount in news.js only while JS initializes the fold.
-   Without JS, or after a failed script's fallback, every entry stays accessible. */
+/* Hide past the 9th entry only until news.js takes over; no-JS keeps all. */
 .news-loading .news-list > .news-item:nth-child(n + 10) {
   display: none;
 }
@@ -243,12 +244,11 @@ html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
   border: 0;
   border-radius: 3px;
   background: transparent;
-  color: #3677a9;
+  color: var(--link);
   cursor: pointer;
 }
 
-/* The control lives in the HTML so it paints with the page; it appears once
-   CSS reserves the fold, or once news.js wires it up. */
+/* Markup-owned so it paints with the page; CSS or news.js just reveals it. */
 .news-loading .news-list > .news-item:nth-child(9) .news-toggle,
 .news-item-toggle .news-toggle {
   display: grid;
@@ -268,11 +268,11 @@ html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
 }
 
 .news-toggle:hover {
-  background: #f0f5f9;
+  background: var(--tint-hover);
 }
 
 .news-toggle:focus-visible {
-  outline: 2px solid #3677a9;
+  outline: 2px solid var(--link);
   outline-offset: 2px;
 }
 
@@ -284,13 +284,13 @@ html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
 
 .research-intro {
   margin: -2px 0 14px;
-  color: #000;
+  color: var(--text);
 }
 
 .research-tabs {
   display: grid;
   grid-template-columns: calc(20% - 2px) calc(20% + 38px) 20% calc(20% - 18px) calc(20% - 18px);
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--line);
 }
 
 .research-tabs[hidden],
@@ -308,7 +308,7 @@ html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
   border: 0;
   border-bottom: 3px solid transparent;
   background: transparent;
-  color: #555;
+  color: var(--text-2);
   font: 16px/1.25 var(--font-serif);
   white-space: nowrap;
   cursor: pointer;
@@ -331,24 +331,24 @@ html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
 }
 
 .research-tabs button:hover {
-  color: #3677a9;
-  background: #f5f8fb;
+  color: var(--link);
+  background: var(--tint-hover);
 }
 
 .research-tabs button[aria-selected="true"] {
-  border-bottom-color: #3677a9;
-  background: #f0f5f9;
-  color: #24577d;
+  border-bottom-color: var(--link);
+  background: var(--tint-active);
+  color: var(--link-hover);
   font-weight: bold;
 }
 
 .research-tabs button:focus-visible {
-  outline: 2px solid #3677a9;
+  outline: 2px solid var(--link);
   outline-offset: -4px;
 }
 
 .research-item:focus-visible {
-  outline: 2px solid #3677a9;
+  outline: 2px solid var(--link);
   outline-offset: 3px;
 }
 
@@ -438,7 +438,7 @@ html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
   align-items: center;
   margin: 0;
   padding: 20px 0 12px;
-  border-top: 1px solid #ddd;
+  border-top: 1px solid var(--line);
 }
 
 .research-figure {
@@ -470,7 +470,7 @@ html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
 
 .research-copy h3 {
   margin-bottom: 8px;
-  color: #222;
+  color: var(--text);
   font-size: 18px;
   line-height: 1.3;
 }
@@ -485,19 +485,10 @@ html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
 .research-copy .research-topics {
   margin: auto 0 0;
   padding-top: 12px;
-  color: #666;
+  color: var(--text-3);
   font-size: 13px;
   line-height: 1.55;
   text-wrap: pretty;
-}
-
-.all-publications {
-  margin: 0;
-  padding-top: 14px;
-  border-top: 1px solid #e7e7e7;
-  color: #555;
-  font-size: 14px;
-  text-align: right;
 }
 
 hr {
@@ -545,12 +536,6 @@ hr {
   }
 }
 
-@media print, screen and (max-width: 480px) {
-  .all-publications {
-    text-align: left;
-  }
-}
-
 /* One shared publication list, outside the research tab panels. */
 .selected-publications {
   min-width: 0;
@@ -558,21 +543,33 @@ hr {
 }
 .selected-publications-heading {
   padding-bottom: 8px;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--line);
 }
 .selected-publications-heading h2 {
+  display: inline;
   margin: 0;
-  color: #333;
+  color: var(--text);
   font-size: 16px;
   font-weight: bold;
   line-height: 1.5;
 }
+.publications-scholar {
+  margin-left: 3px;
+  font-size: 16px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+/* Narrow screens: shrink both so the link stays on the heading line. */
+@media screen and (max-width: 420px) {
+  .selected-publications-heading h2, .publications-scholar { font-size: 14px; }
+}
 .publication-list {
   display: grid;
-  grid-auto-rows: 1fr;
+  grid-auto-rows: auto;
   list-style: none;
   margin: 0;
-  padding: 0 0 4px;
+  padding: 0;
+  border-bottom: 1px solid var(--line-soft);
 }
 .publication-item {
   display: grid;
@@ -587,9 +584,9 @@ hr {
   border-top: 1px solid transparent;
 }
 .publication-item + .publication-item {
-  border-top: 1px solid #eaeaea;
+  border-top: 1px solid var(--line-soft);
 }
-/* Keep consistent title and metadata spacing while allowing author names to wrap. */
+/* Fixed title/metadata spacing; author names may still wrap. */
 .publication-figure {
   position: relative;
   box-sizing: border-box;
@@ -599,7 +596,7 @@ hr {
   height: var(--publication-image-height);
   margin: 0;
   overflow: hidden;
-  border: 1px solid #e4e9ed;
+  border: 1px solid var(--line-frame);
   border-radius: 8px;
 }
 .publication-figure > a { position: absolute; inset: 0; display: block; }
@@ -621,7 +618,7 @@ hr {
 }
 .publication-copy h3 {
   margin: 0 0 7px;
-  color: #24577d;
+  color: var(--link);
   font-size: 16px;
   font-weight: bold;
   line-height: 1.45;
@@ -633,7 +630,7 @@ hr {
 }
 .publication-authors {
   margin: 0 0 3px;
-  color: #666;
+  color: var(--text-3);
   font-size: 14px;
   line-height: 20px;
   white-space: normal;
@@ -642,9 +639,9 @@ hr {
   display: inline-block;
   white-space: nowrap;
 }
-/* Give the profile owner a clear emphasis within the muted author list. */
+/* Emphasis for the profile owner inside the muted author list. */
 .publication-authors strong {
-  color: #595959;
+  color: var(--text-2);
 }
 @media screen and (max-width: 720px) {
   .publication-item { grid-template-columns: var(--publication-image-width) minmax(0, 1fr); gap: 18px; }
@@ -655,19 +652,23 @@ hr {
     grid-template-rows: var(--publication-image-height) minmax(var(--publication-image-height), auto);
     gap: 14px;
   }
+  /* Full venue names need two lines once the figure stacks above. */
+  .publication-copy { grid-template-rows: auto minmax(23px, auto) minmax(20px, auto) auto; }
+  .publication-copy h3 { -webkit-line-clamp: 3; }
+  .publication-item .publication-source { white-space: normal; }
 }
 @media print {
   .research-item { grid-template-rows: auto; }
   .publication-item { break-inside: avoid; }
 }
 
+/* Titles keep the heading's own weight and colour; hover matches every other link. */
 .publication-copy h3 a { color: inherit; font-weight: inherit; }
-.publication-copy h3 a:hover { color: #3677a9; text-decoration: underline; }
-
+.publication-copy h3 a:hover { color: var(--link-hover); }
 
 .publication-source {
   margin: 0;
-  color: #555;
+  color: var(--text-2);
   font-size: 14px;
   line-height: 20px;
   display: flex;
@@ -683,13 +684,13 @@ hr {
 }
 .publication-keywords {
   margin: 6px 0 0;
-  color: #707070;
+  color: var(--text-3);
   font-size: 13px;
   line-height: 19px;
 }
 .corresponding-author { font-size: 0.75em; line-height: 0; vertical-align: super; }
 
-/* The name and the theme switch share one row. */
+/* Name and theme switch share one row. */
 .page-header {
   display: flex;
   align-items: center;
@@ -708,9 +709,7 @@ hr {
   .page-header h1 { font-size: 22px; }
 }
 
-/* A 52x28 pill that restates the page's own greys and blue rather than
-   carrying a border, shadow or accent of its own. It stays hidden until
-   theme.js has committed a data-theme, so it never paints dead. */
+/* 52x28 pill in the page's own greys and blue; hidden until data-theme lands. */
 .theme-toggle {
   box-sizing: border-box;
   display: none;
@@ -721,8 +720,8 @@ hr {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: #dfe5ea;
-  color: #3677a9;
+  background: var(--track);
+  color: var(--toggle-icon);
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -733,9 +732,9 @@ hr {
 }
 
 .theme-toggle:hover,
-.theme-toggle:active { background: #d2dae2; }
+.theme-toggle:active { background: var(--track-hover); }
 
-.theme-toggle:focus-visible { outline: 2px solid #3677a9; outline-offset: 0; }
+.theme-toggle:focus-visible { outline: 2px solid var(--link); outline-offset: 0; }
 
 /* Both icons stack in the knob; the theme decides which one is opaque. */
 .theme-toggle-knob {
@@ -747,8 +746,8 @@ hr {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px #142b4326;
+  background: var(--knob);
+  box-shadow: var(--knob-shadow);
 }
 
 .theme-toggle svg {
@@ -762,8 +761,7 @@ hr {
 .theme-toggle { transition: background-color 180ms ease; }
 .theme-toggle-knob { transition: transform 220ms cubic-bezier(.4, 0, .2, 1); }
 
-/* The page itself cross-fades as one snapshot, so the control must not
-   animate on top of it. */
+/* The page cross-fades as one snapshot; the control must not animate. */
 :root:active-view-transition .research-tabs button,
 :root:active-view-transition .theme-toggle { transition: none; }
 ::view-transition-old(root),
@@ -771,10 +769,8 @@ hr {
 ::view-transition-old(root) { animation: none; }
 ::view-transition-new(root) { animation: theme-fade 420ms ease-in-out both; }
 
-/* Every transition and animation above runs by default; this is the single
-   place that turns them off for readers who ask their system for less motion.
-   Gating the definitions instead would have silenced the whole site in any
-   browser that cannot answer the query. */
+/* One place turns everything off for reduced-motion readers; gating the
+   definitions instead would silence the site where the query is unsupported. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

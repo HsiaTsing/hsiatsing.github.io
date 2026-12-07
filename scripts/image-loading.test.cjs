@@ -40,7 +40,7 @@ function run() {
     assert.ok(fs.statSync(path.join(root, attrs.src.split("?")[0])).size > 0);
     (kind === "research-figure" ? research : papers).push(attrs);
   });
-  assert.equal(research.length, 5); assert.equal(papers.length, 9);
+  assert.equal(research.length, 5); assert.equal(papers.length, 15);
   assert.equal(research[0].loading, "eager");
   assert.notEqual(research[0].fetchpriority, "high");
   assert.ok(research.slice(1).every(image => image.loading === "lazy"));

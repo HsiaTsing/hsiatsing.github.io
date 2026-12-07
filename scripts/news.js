@@ -42,9 +42,7 @@
     }
   }
 
-  /* The fold is a display toggle, which cannot be transitioned, so it runs as
-     a measured 0 -> height animation. The pixel height is dropped once it
-     lands, letting the list keep reflowing with the viewport. */
+  /* Fold animates 0 -> height, then drops the pixel height so it can reflow. */
   function fold(expand) {
     stopFold();
     content.hidden = false;
