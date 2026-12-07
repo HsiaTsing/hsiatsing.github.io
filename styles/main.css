@@ -389,24 +389,22 @@ html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
   pointer-events: none;
 }
 
-@media screen and (prefers-reduced-motion: no-preference) {
-  .research-tabs-enabled .research-panels .research-item {
-    transition: opacity 420ms cubic-bezier(.4, 0, .2, 1), visibility 0s;
-  }
+.research-tabs-enabled .research-panels .research-item {
+  transition: opacity 420ms cubic-bezier(.4, 0, .2, 1), visibility 0s;
+}
 
-  .research-tabs-enabled .research-panels .research-item[hidden] {
-    transition-delay: 0s, 420ms;
-  }
+.research-tabs-enabled .research-panels .research-item[hidden] {
+  transition-delay: 0s, 420ms;
+}
 
-  .research-tabs button {
-    transition: color 420ms cubic-bezier(.4, 0, .2, 1),
-      background-color 420ms cubic-bezier(.4, 0, .2, 1),
-      border-bottom-color 420ms cubic-bezier(.4, 0, .2, 1);
-  }
+.research-tabs button {
+  transition: color 420ms cubic-bezier(.4, 0, .2, 1),
+    background-color 420ms cubic-bezier(.4, 0, .2, 1),
+    border-bottom-color 420ms cubic-bezier(.4, 0, .2, 1);
+}
 
-  .news-toggle::before {
-    transition: transform 360ms ease-in-out;
-  }
+.news-toggle::before {
+  transition: transform 360ms ease-in-out;
 }
 
 @media print {
@@ -761,18 +759,34 @@ hr {
 
 .theme-toggle-sun { opacity: 0; }
 
-@media screen and (prefers-reduced-motion: no-preference) {
-  .theme-toggle { transition: background-color 180ms ease; }
-  .theme-toggle-knob { transition: transform 220ms cubic-bezier(.4, 0, .2, 1); }
+.theme-toggle { transition: background-color 180ms ease; }
+.theme-toggle-knob { transition: transform 220ms cubic-bezier(.4, 0, .2, 1); }
 
-  /* The page itself cross-fades as one snapshot, so the control must not
-     animate on top of it. */
-  :root:active-view-transition .research-tabs button,
-  :root:active-view-transition .theme-toggle { transition: none; }
-  ::view-transition-old(root),
-  ::view-transition-new(root) { mix-blend-mode: normal; }
-  ::view-transition-old(root) { animation: none; }
-  ::view-transition-new(root) { animation: theme-fade 420ms ease-in-out both; }
+/* The page itself cross-fades as one snapshot, so the control must not
+   animate on top of it. */
+:root:active-view-transition .research-tabs button,
+:root:active-view-transition .theme-toggle { transition: none; }
+::view-transition-old(root),
+::view-transition-new(root) { mix-blend-mode: normal; }
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: theme-fade 420ms ease-in-out both; }
+
+/* Every transition and animation above runs by default; this is the single
+   place that turns them off for readers who ask their system for less motion.
+   Gating the definitions instead would have silenced the whole site in any
+   browser that cannot answer the query. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
 }
 
 @keyframes theme-fade {

@@ -30,15 +30,59 @@
   toggle.title = "Show older news";
   root.classList.remove("news-loading");
 
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var foldTimer = 0;
+  var foldEnd = null;
+
+  function stopFold() {
+    window.clearTimeout(foldTimer);
+    if (foldEnd) {
+      content.removeEventListener("transitionend", foldEnd);
+      foldEnd = null;
+    }
+  }
+
+  /* The fold is a display toggle, which cannot be transitioned, so it runs as
+     a measured 0 -> height animation. The pixel height is dropped once it
+     lands, letting the list keep reflowing with the viewport. */
+  function fold(expand) {
+    stopFold();
+    content.hidden = false;
+    var full = content.scrollHeight;
+    var settle = function () {
+      stopFold();
+      content.removeAttribute("style");
+      content.hidden = !expand;
+    };
+
+    if (reduceMotion.matches) {
+      settle();
+      return;
+    }
+
+    content.style.overflow = "hidden";
+    content.style.transition = "height 320ms cubic-bezier(.4, 0, .2, 1)";
+    content.style.height = (expand ? 0 : full) + "px";
+    content.getBoundingClientRect(); // flush the start value before the change
+    content.style.height = (expand ? full : 0) + "px";
+
+    foldEnd = function (event) {
+      if (event.target === content && event.propertyName === "height") { settle(); }
+    };
+    content.addEventListener("transitionend", foldEnd);
+    // transitionend never fires when the two heights already match.
+    foldTimer = window.setTimeout(settle, 400);
+  }
+
   toggle.addEventListener("click", function () {
-    var expanded = content.hidden;
-    if (!expanded && content.contains(document.activeElement)) {
+    var expand = content.hidden;
+    if (!expand && content.contains(document.activeElement)) {
       toggle.focus({ preventScroll: true });
     }
-    content.hidden = !expanded;
-    toggle.setAttribute("aria-expanded", String(expanded));
-    toggle.setAttribute("aria-label", expanded ? "Hide older news items" :
+    fold(expand);
+    toggle.setAttribute("aria-expanded", String(expand));
+    toggle.setAttribute("aria-label", expand ? "Hide older news items" :
       "Show " + olderCount + " older news items");
-    toggle.title = expanded ? "Hide older news" : "Show older news";
+    toggle.title = expand ? "Hide older news" : "Show older news";
   });
 }());
