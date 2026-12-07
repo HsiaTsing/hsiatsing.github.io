@@ -37,14 +37,12 @@
   }
   .news-toggle:focus-visible, .research-tabs button:focus-visible,
   .research-item:focus-visible { outline-color: #93c4ec; }
+  /* The track is the page's own rule colour; the knob is the light end of
+     the text scale; the icon keeps the one blue the site uses for links. */
+  .theme-toggle { background: #3b4653; color: #3677a9; }
+  .theme-toggle:hover { background: #47535f; }
+  .theme-toggle:focus-visible { outline-color: #93c4ec; }
+  .theme-toggle-knob { background: #e2e9f0; box-shadow: 0 1px 2px #0007; }
   .theme-toggle-moon { opacity: 0; }
   .theme-toggle-sun { opacity: 1; }
-  .theme-toggle {
-    border-color: #4b5868;
-    background: #232d39;
-    color: #e6edf3;
-    box-shadow: 0 3px 12px #0005;
-  }
-  .theme-toggle:hover { background: #304052; }
-  .theme-toggle:focus-visible { outline-color: #93c4ec; }
 }

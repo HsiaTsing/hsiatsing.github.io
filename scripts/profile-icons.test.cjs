@@ -56,7 +56,7 @@ function environment(systemDark = false, store = { value: null }, blocked = fals
   assert.equal(button.disabled, true);
   vm.runInNewContext(theme, { document, window });
   assert.equal(button.disabled, false);
-  assert.equal(buttonAttrs["aria-pressed"], String(firstTheme === "dark"));
+  assert.equal(buttonAttrs["aria-checked"], String(firstTheme === "dark"));
   return { rootElement, button, sheet, firstTheme,
     transitions: () => transitions,
     selected: () => attrs["data-theme"], storageCalls: () => storageCalls,
@@ -71,7 +71,12 @@ function run() {
   const buttonTag = html.match(/<button class="theme-toggle"[^>]*>/)[0];
   assert.ok(!/\bhidden\b/.test(buttonTag));
   assert.ok(/\bdisabled\b/.test(buttonTag));
-  assert.ok(html.indexOf(buttonTag) < html.indexOf('<div class="wrapper">'));
+  // The toggle sits in the page header, so it scrolls away with the card
+  // instead of floating over the content while scrolling.
+  const headerStart = html.indexOf('<header class="page-header">');
+  assert.ok(headerStart > -1 && headerStart < html.indexOf(buttonTag));
+  assert.ok(html.indexOf(buttonTag) < html.indexOf("</header>"));
+  assert.ok(!/position:\s*fixed/.test(css.slice(css.indexOf(".theme-toggle {"))));
   // All nine icons are real, high-priority images so they download together.
   const icons = [...row.matchAll(/<img\b[^>]*class="profile-link-icon[^"]*"[^>]*>/g)].map(([tag]) => tag);
   assert.equal(icons.length, 9);
