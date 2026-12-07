@@ -33,7 +33,7 @@
       }());
     </script>
     <link rel="preload" href="fonts/noto-serif-sc-name-bold.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="styles/main.css?v=f6389323998e">
+    <link rel="stylesheet" href="styles/main.css?v=b4dc3d758626">
     <link id="dark-theme-styles" rel="stylesheet" href="styles/dark.css?v=10b6a99a3470" media="screen and (prefers-color-scheme: dark)">
     <script id="theme-init">
       (function () {
@@ -48,8 +48,7 @@
       }());
     </script>
     <script src="scripts/news.js?v=f6253a09a07a" defer onerror="document.documentElement.classList.remove('news-loading')"></script>
-    <script src="scripts/research-images.js?v=a987d616f20f" defer></script>
-    <script src="scripts/theme.js?v=9f6e9042c859" defer></script>
+    <script src="scripts/theme.js?v=cb745b3661e0" defer></script>
   </head>
   <body>
     <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme" disabled>
@@ -114,17 +113,17 @@
 <p class="research-intro">Our research integrates artificial intelligence and virtual reality, drawing on computer vision and geometric computing to develop computational methods that advance quantitative diagnosis, biomedical discovery, and intelligent intervention.</p>
 
 <div class="research-tabs" role="tablist" aria-label="Research areas" hidden>
-  <button type="button" id="tab-medical-imaging" role="tab" aria-controls="panel-medical-imaging" aria-selected="true" tabindex="0">Medical Imaging</button>
-  <button type="button" id="tab-geometry" role="tab" aria-controls="panel-geometry" aria-selected="false" tabindex="-1">3D Vision &amp; Geometry</button>
-  <button type="button" id="tab-pathology" role="tab" aria-controls="panel-pathology" aria-selected="false" tabindex="-1" title="Computational Pathology">Comp. Pathology</button>
-  <button type="button" id="tab-surgery" role="tab" aria-controls="panel-surgery" aria-selected="false" tabindex="-1" title="Surgical Intelligence">Surgical Intell.</button>
-  <button type="button" id="tab-virtual-organs" role="tab" aria-controls="panel-virtual-organs" aria-selected="false" tabindex="-1">Virtual Organs</button>
+  <button type="button" id="tab-medical-imaging" role="tab" aria-controls="panel-medical-imaging" aria-selected="true" tabindex="0"><span class="research-tab-label"><span class="research-tab-line">Medical</span> <span class="research-tab-line">Imaging</span></span></button>
+  <button type="button" id="tab-geometry" role="tab" aria-controls="panel-geometry" aria-selected="false" tabindex="-1"><span class="research-tab-label"><span class="research-tab-line">3D Vision &amp;</span> <span class="research-tab-line">Geometry</span></span></button>
+  <button type="button" id="tab-pathology" role="tab" aria-controls="panel-pathology" aria-selected="false" tabindex="-1" title="Computational Pathology"><span class="research-tab-label"><span class="research-tab-line">Comp.</span> <span class="research-tab-line">Pathology</span></span></button>
+  <button type="button" id="tab-surgery" role="tab" aria-controls="panel-surgery" aria-selected="false" tabindex="-1" title="Surgical Intelligence"><span class="research-tab-label"><span class="research-tab-line">Surgical</span> <span class="research-tab-line">Intell.</span></span></button>
+  <button type="button" id="tab-virtual-organs" role="tab" aria-controls="panel-virtual-organs" aria-selected="false" tabindex="-1"><span class="research-tab-label"><span class="research-tab-line">Virtual</span> <span class="research-tab-line">Organs</span></span></button>
 </div>
 
 <div class="research-panels">
 <article class="research-item" id="panel-medical-imaging" role="tabpanel" aria-labelledby="tab-medical-imaging" tabindex="0">
   <div class="research-figure">
-    <img src="./images/research/medical-imaging.webp?v=fd9b77da7807" width="480" height="480" alt="Three overlapping chest X-ray films showing the ribs, lungs, spine and cardiac silhouette." loading="eager" fetchpriority="high">
+    <img src="./images/research/medical-imaging.webp?v=fd9b77da7807" width="480" height="480" alt="Three overlapping chest X-ray films showing the ribs, lungs, spine and cardiac silhouette." loading="eager">
   </div>
   <div class="research-copy">
     <h3>Medical Image Analysis</h3>
@@ -181,9 +180,7 @@
 
 </section>
 
-<script>
-/* Inlined: the tabs must be measured before first paint, otherwise the bar
-   flashes with its equal-width fallback layout. */
+<script id="research-tabs">
 (function () {
   "use strict";
   var section = document.querySelector(".research-section");
@@ -192,130 +189,9 @@
   var panels = tabs.map(function (tab) {
     return document.getElementById(tab.getAttribute("aria-controls"));
   });
-  var textMeasure = document.createElement("canvas").getContext("2d");
-  var labelFrame = null;
-  var labelLayouts = [];
-  var labelMeasurements = Object.create(null);
-  var previousLayoutKey = null;
-
-  function measureLabel(text, fontSize, fontFamily, bold) {
-    var font = (bold === false ? "normal " : "bold ") + fontSize + "px " + fontFamily;
-    var key = JSON.stringify([text, font]);
-    if (labelMeasurements[key]) {
-      return labelMeasurements[key];
-    }
-    textMeasure.font = font;
-    var fullWidth = textMeasure.measureText(text).width;
-    var best = { lines: [text], width: fullWidth };
-    var words = text.split(/\s+/);
-    for (var index = 1; index < words.length; index += 1) {
-      var first = words.slice(0, index).join(" ");
-      var second = words.slice(index).join(" ");
-      var width = Math.max(
-        textMeasure.measureText(first).width,
-        textMeasure.measureText(second).width
-      );
-      if (width < best.width) {
-        best = { lines: [first, second], width: width };
-      }
-    }
-    var measured = { fullWidth: fullWidth, split: best };
-    labelMeasurements[key] = measured;
-    return measured;
+  function warmPanel(panel) {
+    panel.querySelectorAll("img").forEach(function (image) { image.loading = "eager"; });
   }
-
-  // Size each label to its text and share the leftover space evenly.
-  function fitTabLabels() {
-    if (!textMeasure || !tabList.clientWidth) {
-      return;
-    }
-    var fontSize = 16;
-    var availableWidth = tabList.clientWidth;
-    var styles = tabs.map(function (tab) {
-      var style = window.getComputedStyle(tab);
-      return {
-        family: style.fontFamily,
-        padding: parseFloat(style.paddingLeft) + parseFloat(style.paddingRight),
-        selected: tab.getAttribute("aria-selected")
-      };
-    });
-    var layoutKey = JSON.stringify([availableWidth, styles]);
-    if (layoutKey === previousLayoutKey) {
-      return;
-    }
-    previousLayoutKey = layoutKey;
-    var paddingTotal = 0;
-    var textTotal = 0;
-    var fullTotal = 0;
-    var selectedExtra = 0;
-    var measurements = tabs.map(function (tab, index) {
-      var style = styles[index];
-      var text = tab.getAttribute("data-label");
-      var measured = measureLabel(text, fontSize, style.family);
-      var normalWidth = measureLabel(text, fontSize, style.family, false).fullWidth;
-      paddingTotal += style.padding;
-      textTotal += measured.split.width;
-      fullTotal += normalWidth + style.padding + 1;
-      selectedExtra = Math.max(selectedExtra, measured.fullWidth - normalWidth);
-      return { text: text, family: style.family, padding: style.padding, measured: measured };
-    });
-    // Leave a little breathing room before wrapping.
-    var singleLineReserve = 24;
-    var singleLine = fullTotal + selectedExtra + singleLineReserve <= availableWidth;
-
-    // Keep the normal size while two lines fit; only then reduce the shared size.
-    if (textTotal + paddingTotal + tabs.length > availableWidth) {
-      fontSize = Math.max(1, Math.floor(
-        16 * (availableWidth - paddingTotal - tabs.length) / textTotal * 10
-      ) / 10);
-    }
-
-    var widths = measurements.map(function (item, index) {
-      item.measured = measureLabel(item.text, fontSize, item.family);
-      var normalWidth = measureLabel(item.text, fontSize, item.family, false).fullWidth;
-      var fullWidth = tabs[index].getAttribute("aria-selected") === "true" ?
-        item.measured.fullWidth : normalWidth;
-      return (singleLine ? fullWidth : item.measured.split.width) + item.padding + 1;
-    });
-    var requiredWidth = widths.reduce(function (sum, width) { return sum + width; }, 0);
-    var extra = Math.max(0, (availableWidth - requiredWidth) / tabs.length);
-    var columns = widths.map(function (width) {
-      return (width + extra) + "px";
-    }).join(" ");
-    if (tabList.style.gridTemplateColumns !== columns) {
-      tabList.style.gridTemplateColumns = columns;
-    }
-
-    tabs.forEach(function (tab, index) {
-      var item = measurements[index];
-      var lines = singleLine ? [item.text] : item.measured.split.lines;
-      var layout = fontSize + ":" + lines.join("\n");
-      if (labelLayouts[index] === layout) {
-        return;
-      }
-      labelLayouts[index] = layout;
-      var label = tab.querySelector(".research-tab-label");
-      tab.style.fontSize = fontSize + "px";
-      label.textContent = "";
-      lines.forEach(function (line, lineIndex) {
-        var span = document.createElement("span");
-        span.className = "research-tab-line";
-        span.textContent = line + (lineIndex < lines.length - 1 ? " " : "");
-        label.appendChild(span);
-      });
-    });
-  }
-
-  function scheduleLabelLayout() {
-    if (labelFrame !== null) {
-      window.cancelAnimationFrame(labelFrame);
-    }
-    labelFrame = window.requestAnimationFrame(function () {
-      labelFrame = null;
-      fitTabLabels();
-    });
-  }
-
   function selectTab(index, focus) {
     tabs.forEach(function (tab, position) {
       var selected = position === index;
@@ -324,21 +200,13 @@
       panels[position].hidden = !selected;
       panels[position].inert = !selected;
     });
-    fitTabLabels();
     if (focus) {
-      panels[index].querySelectorAll("img").forEach(function (image) { image.loading = "eager"; });
+      warmPanel(panels[index]);
       tabs[index].focus({ preventScroll: true });
     }
   }
-
   tabs.forEach(function (tab, index) {
-    var label = document.createElement("span");
-    label.className = "research-tab-label";
-    label.textContent = tab.textContent;
-    tab.setAttribute("data-label", label.textContent);
-    tab.setAttribute("aria-label", tab.getAttribute("title") || label.textContent);
-    tab.textContent = "";
-    tab.appendChild(label);
+    tab.setAttribute("aria-label", tab.getAttribute("title") || tab.textContent);
     tab.addEventListener("click", function () { selectTab(index, true); });
     tab.addEventListener("keydown", function (event) {
       var target = { ArrowRight: (index + 1) % tabs.length,
@@ -348,33 +216,13 @@
       selectTab(target, true);
     });
   });
-
   section.classList.add("research-tabs-enabled");
   tabList.hidden = false;
-  // Finish synchronously so the tab layout is correct at first paint.
   selectTab(0, false);
   document.documentElement.classList.remove("research-tabs-loading");
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(function () {
-      // Font metrics can change even when CSS still names the same family.
-      labelMeasurements = Object.create(null);
-      previousLayoutKey = null;
-      fitTabLabels();
-    });
-  }
-  if (window.ResizeObserver) {
-    var observedWidth = tabList.getBoundingClientRect().width;
-    var labelObserver = new ResizeObserver(function (entries) {
-      var width = entries[0].contentRect.width;
-      if (width !== observedWidth) {
-        observedWidth = width;
-        scheduleLabelLayout();
-      }
-    });
-    labelObserver.observe(tabList);
-  } else {
-    window.addEventListener("resize", scheduleLabelLayout);
-  }
+  function warmRemaining() { panels.slice(1).forEach(warmPanel); }
+  if (document.readyState === "complete") { warmRemaining(); }
+  else { window.addEventListener("load", warmRemaining, { once: true }); }
 }());
 </script>
 

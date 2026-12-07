@@ -5,6 +5,7 @@
   var darkStyles = document.getElementById("dark-theme-styles");
   var themeColor = document.querySelector('meta[name="theme-color"]');
   var systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   var storageKey = "qing-xia-theme";
   var choice = validTheme(root.getAttribute("data-theme-choice"));
   var button = document.getElementById("theme-toggle");
@@ -23,19 +24,25 @@
     button.setAttribute("aria-pressed", String(dark));
   }
   applyTheme();
+  function transitionTheme() {
+    if (reduceMotion.matches || !document.startViewTransition) { applyTheme(); return; }
+    // A single snapshot fade keeps text, icons and backgrounds in sync.
+    var transition = document.startViewTransition(applyTheme);
+    transition.ready.catch(function () {}); // Rapid clicks can skip an earlier transition.
+  }
   button.disabled = false;
   button.addEventListener("click", function () {
     choice = selectedTheme() === "dark" ? "light" : "dark";
     try { window.localStorage.setItem(storageKey, choice); } catch (error) {}
-    applyTheme();
+    transitionTheme();
   });
-  function followSystem() { if (!choice) { applyTheme(); } }
+  function followSystem() { if (!choice) { transitionTheme(); } }
   if (systemTheme.addEventListener) { systemTheme.addEventListener("change", followSystem); }
   else { systemTheme.addListener(followSystem); }
   window.addEventListener("storage", function (event) {
     if (event.key === storageKey || event.key === null) {
       choice = validTheme(event.newValue);
-      applyTheme();
+      transitionTheme();
     }
   });
 })();

@@ -19,8 +19,10 @@ function events(target = {}) {
   target.emit = (name, event) => (handlers.get(name) || []).forEach(callback => callback(event));
   return target;
 }
-function environment(systemDark = false, store = { value: null }, blocked = false) {
+function environment(systemDark = false, store = { value: null }, blocked = false,
+  motion = { reduced: true, supported: false }) {
   let parsed = false, storageCalls = 0;
+  let transitions = 0;
   const attrs = {};
   const system = events({ matches: systemDark });
   const rootElement = {
@@ -36,12 +38,18 @@ function environment(systemDark = false, store = { value: null }, blocked = fals
     getElementById: id => id === "dark-theme-styles" ? sheet : (parsed ? button : null)
   };
   const window = events({
-    matchMedia: query => query.includes("color-scheme") ? system : { matches: true },
+    matchMedia: query => query.includes("color-scheme") ? system : { matches: motion.reduced },
     localStorage: {
       getItem() { storageCalls++; if (blocked) throw new Error("Storage unavailable"); return store.value; },
       setItem(key, value) { storageCalls++; if (blocked) throw new Error("Storage unavailable"); store.value = value; }
     }
   });
+  if (motion.supported) {
+    document.startViewTransition = update => {
+      transitions++; update();
+      return { ready: Promise.resolve() };
+    };
+  }
   vm.runInNewContext(themeInit, { document, window });
   const firstTheme = attrs["data-theme"];
   parsed = true;
@@ -50,6 +58,7 @@ function environment(systemDark = false, store = { value: null }, blocked = fals
   assert.equal(button.disabled, false);
   assert.equal(buttonAttrs["aria-pressed"], String(firstTheme === "dark"));
   return { rootElement, button, sheet, firstTheme,
+    transitions: () => transitions,
     selected: () => attrs["data-theme"], storageCalls: () => storageCalls,
     systemChange(dark) { system.matches = dark; system.emit("change"); },
     storageChange(value) {
@@ -121,6 +130,18 @@ function run() {
   assert.equal(unavailable.selected(), "light");
   unavailable.button.emit("click");
   assert.equal(unavailable.selected(), "dark");
+  for (const motion of [
+    { reduced: false, supported: true },
+    { reduced: true, supported: true },
+    { reduced: false, supported: false }
+  ]) {
+    const animated = environment(false, { value: null }, false, motion);
+    assert.equal(animated.transitions(), 0); // Never animate the first render.
+    animated.button.emit("click");
+    assert.equal(animated.selected(), "dark");
+    assert.equal(animated.transitions(), !motion.reduced && motion.supported ? 1 : 0);
+  }
+  assert.ok(css.includes("theme-fade 420ms") && css.includes("background-color 420ms"));
   return "Passed: nine real high-priority icons load together; theme variants use distinct files " +
     "with CSS visibility; initial/system/manual themes stay aligned; persisted manual choice " +
     "survives refresh; storage removal and blocked storage handled.";

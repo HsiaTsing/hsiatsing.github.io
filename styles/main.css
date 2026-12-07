@@ -284,7 +284,7 @@ html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
 
 .research-tabs {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: calc(20% - 2px) calc(20% + 38px) 20% calc(20% - 18px) calc(20% - 18px);
   border-bottom: 1px solid #ddd;
 }
 
@@ -299,25 +299,30 @@ html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
   min-width: 0;
-  padding: 8px clamp(2px, calc((100vw - 640px) / 26), 8px);
+  padding: 8px;
   border: 0;
   border-bottom: 3px solid transparent;
   background: transparent;
   color: #555;
   font: 16px/1.25 var(--font-serif);
-  white-space: normal;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.research-tab-label {
-  grid-area: 1 / 1;
-  min-width: 0;
+/* Fixed label splits and column ratios replace runtime text measurement. */
+@media screen and (max-width: 850px) {
+  .research-tabs { grid-template-columns: 69fr 96fr 82fr 69fr 61fr; }
+  .research-tabs button { padding: 8px 2px; }
+  .research-tab-line { display: block; }
 }
-
-.research-tab-line {
-  display: block;
-  white-space: nowrap;
+@media screen and (max-width: 440px) {
+  .research-tabs button { font-size: 14px; }
+}
+@media screen and (max-width: 380px) {
+  .research-tabs button { font-size: 12.5px; }
+}
+@media screen and (max-width: 340px) {
+  .research-tabs button { font-size: 11px; }
 }
 
 .research-tabs button:hover {
@@ -389,8 +394,9 @@ html[data-theme="dark"] .profile-link-icon.theme-dark-icon {
   }
 
   .research-tabs button {
-    transition: color 220ms ease, background-color 220ms ease,
-      border-bottom-color 220ms ease;
+    transition: color 420ms cubic-bezier(.4, 0, .2, 1),
+      background-color 420ms cubic-bezier(.4, 0, .2, 1),
+      border-bottom-color 420ms cubic-bezier(.4, 0, .2, 1);
   }
 
   .news-toggle::before {
@@ -707,5 +713,11 @@ hr {
 .theme-toggle:hover { background: #eff4f8; }
 .theme-toggle:focus-visible { outline: 2px solid #3677a9; outline-offset: 3px; }
 @media screen and (prefers-reduced-motion: no-preference) {
-  .theme-toggle { transition: background-color 180ms ease, border-color 180ms ease; }
+  .theme-toggle { transition: background-color 420ms ease, border-color 420ms ease; }
+  :root:active-view-transition .research-tabs button,
+  :root:active-view-transition .theme-toggle { transition: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+  ::view-transition-old(root) { animation: none; }
+  ::view-transition-new(root) { animation: theme-fade 420ms ease-in-out both; }
 }
+@keyframes theme-fade { from { opacity: 0; } to { opacity: 1; } }
