@@ -23,10 +23,9 @@
         root.setAttribute("data-latin-font", useGeorgia ? "georgia" : "gelasio");
         if (!useGeorgia) {
           // Android/Linux have no Georgia: inline the metric-compatible Gelasio (styles/fonts.css).
-          var fontCss = document.createElement("link");
-          fontCss.rel = "stylesheet";
-          fontCss.href = "styles/fonts.css?v=8e2c79bb4218";
-          document.head.appendChild(fontCss);
+          // document.write keeps the stylesheet parser-inserted, hence render-blocking;
+          // appendChild links are not, which painted the fallback before the font arrived.
+          document.write('<link rel="stylesheet" href="styles/fonts.css?v=8e2c79bb4218">');
         }
       }());
     </script>
