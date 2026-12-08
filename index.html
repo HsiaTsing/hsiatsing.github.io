@@ -22,13 +22,11 @@
         }
         root.setAttribute("data-latin-font", useGeorgia ? "georgia" : "gelasio");
         if (!useGeorgia) {
-          var preload = document.createElement("link");
-          preload.rel = "preload";
-          preload.href = "fonts/gelasio.woff2";
-          preload.as = "font";
-          preload.type = "font/woff2";
-          preload.crossOrigin = "anonymous";
-          document.head.appendChild(preload);
+          // Android/Linux have no Georgia: inline the metric-compatible Gelasio (styles/fonts.css).
+          var fontCss = document.createElement("link");
+          fontCss.rel = "stylesheet";
+          fontCss.href = "styles/fonts.css?v=3d2f7a9c81b4";
+          document.head.appendChild(fontCss);
         }
       }());
     </script>

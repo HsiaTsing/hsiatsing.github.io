@@ -1,13 +1,3 @@
-/* Self-hosted fonts; licenses: ../fonts/Gelasio-OFL.txt and ../fonts/NotoSerifSC-OFL.txt. */
-@font-face {
-  font-family: "Gelasio";
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: optional;
-  src: url("../fonts/gelasio.woff2") format("woff2");
-}
-
-
 /* Base styles */
 [hidden] {
   display: none;
