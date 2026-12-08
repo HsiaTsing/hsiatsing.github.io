@@ -61,14 +61,17 @@ button::-moz-focus-inner {
   padding: 0;
 }
 
+/* Light palette. The dark stylesheet swaps these same tokens; nothing below
+   hard-codes a colour except the divider bevel and the white behind figures. */
 :root {
   --bg: #f0f0f0; --surface: #fff;
-  --text: #1a1a1a; --text-2: #4f4f4f; --text-3: #6b6b6b;
-  --link: #3677a9; --link-hover: #24577d;
+  --text: #191b1f; --text-2: #4f4f4f; --text-3: #6b6b6b; --text-meta: var(--text); --text-strong: var(--text);
+  --link: #3677a9; --link-hover: #24577d; --link-strong: #2f6d9e;
   --line: #ddd; --line-soft: #eaeaea; --line-frame: #e4e9ed;
   --tint-hover: #f4f8fb; --tint-active: #edf4fa;
   --track: #dfe5ea; --track-hover: #d2dae2; --knob: #fff;
   --toggle-icon: #3677a9; --knob-shadow: 0 1px 2px #142b4326;
+  --card-shadow: #142b4314; --card-shadow-far: #142b4310;
 }
 
 body {
@@ -101,11 +104,10 @@ h2 {
 h3 {
   font-size: 20px;
   line-height: 24px;
-  color: var(--text);
 }
 
-/* One link look everywhere: colour at rest, colour + underline on hover or
-   keyboard focus, which also gets the same 2px ring as the other controls. */
+/* One link look: colour at rest, deeper colour + underline on hover or keyboard
+   focus, which also gets the same 2px ring as the other controls. */
 a {
   color: var(--link);
   font-weight: 400;
@@ -122,6 +124,18 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
+/* Bio and news read as running prose, so their links sit a touch deeper. */
+.subwrapper a,
+.news-item a {
+  color: var(--link-strong);
+}
+.subwrapper a:hover,
+.subwrapper a:focus-visible,
+.news-item a:hover,
+.news-item a:focus-visible {
+  color: var(--link-hover);
+}
+
 strong {
   font-weight: bold;
 }
@@ -136,6 +150,8 @@ strong {
   padding: 20px;
   color: var(--text);
   background-color: var(--surface);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px var(--card-shadow), 0 10px 28px var(--card-shadow-far);
 }
 
 /* Homepage profile and research overview */
@@ -503,6 +519,11 @@ hr {
   body {
     padding: 0;
   }
+  /* Full bleed on phones: the card edges are off screen. */
+  .wrapper {
+    border-radius: 0;
+    box-shadow: none;
+  }
 }
 
 /* Keep research figures beside the description until the viewport is truly narrow. */
@@ -630,7 +651,7 @@ hr {
 }
 .publication-authors {
   margin: 0 0 3px;
-  color: var(--text-3);
+  color: var(--text-meta);
   font-size: 14px;
   line-height: 20px;
   white-space: normal;
@@ -639,9 +660,10 @@ hr {
   display: inline-block;
   white-space: nowrap;
 }
-/* Emphasis for the profile owner inside the muted author list. */
-.publication-authors strong {
-  color: var(--text-2);
+/* Emphasis inside author and source lines only: one step brighter in dark. */
+.publication-authors strong,
+.publication-source strong {
+  color: var(--text-strong);
 }
 @media screen and (max-width: 720px) {
   .publication-item { grid-template-columns: var(--publication-image-width) minmax(0, 1fr); gap: 18px; }
@@ -666,19 +688,13 @@ hr {
 .publication-copy h3 a { color: inherit; font-weight: inherit; }
 .publication-copy h3 a:hover { color: var(--link-hover); }
 
+/* One line per entry; overflow is cut with an ellipsis and wraps only on phones. */
 .publication-source {
   margin: 0;
-  color: var(--text-2);
+  color: var(--text-meta);
   font-size: 14px;
   line-height: 20px;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
   white-space: nowrap;
-  min-width: 0;
-}
-.publication-source-text {
-  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }

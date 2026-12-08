@@ -1,17 +1,22 @@
 /* Follows the system by default; the head script applies a saved choice before paint.
-   Tokens only, plus the divider (not a colour token) and the knob's travel. */
+   Tokens only, plus the divider's flat rule, the card's dropped shadow and the
+   knob's travel. */
 @media screen {
   :root {
     --bg: #12171d; --surface: #1b2129;
-    --text: #e6edf3; --text-2: #bdc8d4; --text-3: #aeb9c6;
-    --link: #93c4ec; --link-hover: #c4e2fa;
+    --text: #d3dce5; --text-2: #bdc8d4; --text-3: #aeb9c6; --text-meta: var(--text); --text-strong: #edf4fa;
+    --link: #93c4ec; --link-hover: #c4e2fa; --link-strong: #93c4ec;
     --line: #3b4653; --line-soft: #3b4653; --line-frame: #4b5868;
     --tint-hover: #293544; --tint-active: #263443;
     --track: #3b4653; --track-hover: #47535f; --knob: #e2e9f0;
     --toggle-icon: #3677a9; --knob-shadow: 0 1px 2px #0007;
+    --card-shadow: #0006; --card-shadow-far: #0004;
   }
 
   html { color-scheme: dark; }
+
+  /* The surface already clears the page tone; any shadow just muddies it. */
+  .wrapper { box-shadow: none; }
 
   /* The light-mode bevel is ink-dark; here it becomes a plain rule. */
   hr { background: var(--line); }
