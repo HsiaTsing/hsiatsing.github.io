@@ -77,9 +77,9 @@ function run() {
   assert.ok(headerStart > -1 && headerStart < html.indexOf(buttonTag));
   assert.ok(html.indexOf(buttonTag) < html.indexOf("</header>"));
   assert.ok(!/position:\s*fixed/.test(css.slice(css.indexOf(".theme-toggle {"))));
-  // All nine icons are real, high-priority images so they download together.
+  // All icons are real, high-priority images so they download together.
   const icons = [...row.matchAll(/<img\b[^>]*class="profile-link-icon[^"]*"[^>]*>/g)].map(([tag]) => tag);
-  assert.equal(icons.length, 9);
+  assert.equal(icons.length, 8);
   for (const tag of icons) {
     assert.match(tag, /\bsrc="\.\/images\/icons\//);
     assert.match(tag, /\bfetchpriority="high"/);
@@ -88,8 +88,8 @@ function run() {
   }
   const light = icons.filter(tag => tag.includes("theme-light-icon"));
   const dark = icons.filter(tag => tag.includes("theme-dark-icon"));
-  assert.equal(light.length, 3);
-  assert.equal(dark.length, 3);
+  assert.equal(light.length, 2);
+  assert.equal(dark.length, 2);
   for (const tag of light) {
     const url = tag.match(/src="([^"]+)"/)[1];
     assert.ok(!url.includes("-dark.webp"), "light variant must use the light file");
@@ -147,8 +147,9 @@ function run() {
     assert.equal(animated.transitions(), !motion.reduced && motion.supported ? 1 : 0);
   }
   assert.ok(css.includes("theme-fade 420ms") && css.includes("background-color 420ms"));
-  return "Passed: nine real high-priority icons load together; theme variants use distinct files " +
-    "with CSS visibility; initial/system/manual themes stay aligned; persisted manual choice " +
+  return "Passed: eight real high-priority icons load together; theme variants use distinct files " +
+    "with CSS visibility (the Beihang seal keeps one white-disc file for both themes); " +
+    "initial/system/manual themes stay aligned; persisted manual choice " +
     "survives refresh; storage removal and blocked storage handled.";
 }
 module.exports = run;
