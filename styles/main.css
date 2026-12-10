@@ -85,6 +85,23 @@ h2 {
   font-size: 22px;
 }
 
+/* Tighten News under the header; keep Research clear of the bio block. */
+#news {
+  margin-top: -4px;
+}
+
+#research-heading {
+  margin-top: 16px;
+}
+
+.page-footer {
+  margin-top: 8px;
+  margin-bottom: 0;
+  text-align: right;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
 h3 {
   font-size: 20px;
   line-height: 24px;
